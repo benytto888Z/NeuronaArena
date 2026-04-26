@@ -17,16 +17,25 @@ return new class extends Migration
             // C'est CE code que l'utilisateur tape dans Neurona Arena
             // =====================================================
             $table->string('quiz_id', 12)
-                  ->unique()
-                  ->comment('Code public 12 chars ex: NASP4521KX9B');
+                ->unique()
+                ->comment('Code public 12 chars ex: NASP4521KX9B');
 
             $table->string('title');
             $table->text('description')->nullable();
+            $table->json('rounds_config')->nullable()
+                ->comment('Config personnalisée des rounds');
+            // Exemple de valeur :// Si null → utiliser la config par défaut
+            /*{
+              "round1": {"count": 9, "timer": 15, "enabled": true},
+              "round2": {"count": 8, "timer": 8,  "enabled": true},
+              "round3": {"count": 6, "timer": 12, "enabled": true},
+              "round4": {"count": 5, "timer": 15, "enabled": true}
+            }*/
 
             // Propriétaire du quiz
             $table->foreignId('user_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
 
             // =====================================================
             // Catégorie et sous-catégorie
@@ -35,36 +44,41 @@ return new class extends Migration
             // Les deux sont optionnels (Culture Générale = pas de catégorie)
             // =====================================================
             $table->foreignId('category_id')
-                  ->nullable()
-                  ->constrained('categories')
-                  ->onDelete('set null')
-                  ->comment('Catégorie racine');
+                ->nullable()
+                ->constrained('categories')
+                ->onDelete('set null')
+                ->comment('Catégorie racine');
 
             $table->foreignId('subcategory_id')
-                  ->nullable()
-                  ->constrained('categories')
-                  ->onDelete('set null')
-                  ->comment('Sous-catégorie (enfant de category_id)');
+                ->nullable()
+                ->constrained('categories')
+                ->onDelete('set null')
+                ->comment('Sous-catégorie (enfant de category_id)');
 
             $table->string('language', 5)->default('fr');
 
             $table->enum('source', ['manual', 'deepseek'])
-                  ->default('manual')
-                  ->comment('Créé manuellement ou généré par DeepSeek');
+                ->default('manual')
+                ->comment('Créé manuellement ou généré par DeepSeek');
 
             $table->enum('status', ['draft', 'published', 'archived'])
-                  ->default('draft');
+                ->default('draft');
 
             $table->enum('difficulty', ['easy', 'medium', 'hard', 'mixed'])
-                  ->default('mixed');
+                ->default('mixed');
 
             // Mode jeu pour lequel ce quiz est optimisé
-            $table->enum('game_mode', ['1_player', '2_players', '3_players', 'all'])
-                  ->default('all');
+            $table->enum('game_mode', [
+                '1_player',
+                '2_players',
+                '3_players',
+                '4_players', // ← Ajouter
+                'all',
+            ])->default('all');
 
             $table->boolean('is_public')
-                  ->default(false)
-                  ->comment('Visible dans la bibliothèque publique');
+                ->default(false)
+                ->comment('Visible dans la bibliothèque publique');
 
             $table->integer('play_count')->default(0);
 

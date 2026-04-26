@@ -247,5 +247,27 @@ public function getIsCompleteAttribute(): bool
         return true;
     }
 
+    
+    /**
+     * Partages de ce quiz
+     */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(QuizShare::class);
+    }
+
+    /**
+     * Partages actifs et valides
+     */
+    public function activeShares(): HasMany
+    {
+        return $this->hasMany(QuizShare::class)
+                    ->where('is_active', true)
+                    ->where(function ($q) {
+                        $q->whereNull('expires_at')
+                          ->orWhere('expires_at', '>', now());
+                    });
+    }
+
 
 }

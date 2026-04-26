@@ -21,18 +21,25 @@ return [
     'model' => env('DEEPSEEK_MODEL', 'deepseek-v4-flash'),
 
     // Paramètres de génération
-    'max_tokens'  => env('DEEPSEEK_MAX_TOKENS', 4096),
+    'max_tokens' => env('DEEPSEEK_MAX_TOKENS', 4096),
     'temperature' => env('DEEPSEEK_TEMPERATURE', 0.7),
 
     // Timeout en secondes
     'timeout' => env('DEEPSEEK_TIMEOUT', 180),
 
+    '4_players' => [
+        1 => 9,
+        2 => 8,
+        3 => 6,
+        4 => 5,
+    ],
+
     // Nombre de questions par round selon le mode
     'questions_per_round' => [
         '3_players' => [1 => 9, 2 => 8, 3 => 6, 4 => 5],
         '2_players' => [1 => 7, 2 => 6, 3 => 5, 4 => 5],
-        '1_player'  => [1 => 6, 2 => 5, 3 => 4, 4 => 5],
-        'all'       => [1 => 9, 2 => 8, 3 => 6, 4 => 5],
+        '1_player' => [1 => 6, 2 => 5, 3 => 4, 4 => 5],
+        'all' => [1 => 9, 2 => 8, 3 => 6, 4 => 5],
     ],
 
     // Noms des rounds

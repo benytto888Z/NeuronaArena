@@ -8,8 +8,10 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DeepSeekController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PublicQuizController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +37,17 @@ Route::prefix('v1')->group(function () {
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{category}/subcategories',
         [CategoryController::class, 'subcategories']);
+
+    // Bibliothèque publique
+    Route::prefix('library')->group(function () {
+        Route::get('/', [PublicQuizController::class, 'library']);
+        Route::get('/categories', [PublicQuizController::class, 'categories']);
+        Route::get('/popular', [PublicQuizController::class, 'popular']);
+        Route::get('/recent', [PublicQuizController::class, 'recent']);
+    });
+
+    // Accéder à un quiz partagé (public)
+    Route::get('/shared/{shareCode}', [ShareController::class, 'accessShare']);
 
     // ===========================================================
     // ROUTES AUTHENTIFIÉES (tous les users connectés)
@@ -198,6 +211,18 @@ Route::prefix('v1')->group(function () {
             '/quizzes/{quiz}/media',
             [MediaController::class, 'listQuizMedia']
         );
+
+        // Partage
+        Route::post('/quizzes/{quiz}/share',
+            [ShareController::class, 'createShare']);
+        Route::get('/my-shares',
+            [ShareController::class, 'myShares']);
+        Route::get('/shared-with-me',
+            [ShareController::class, 'sharedWithMe']);
+        Route::delete('/shares/{shareCode}',
+            [ShareController::class, 'deleteShare']);
+        Route::post('/shared/{shareCode}/duplicate',
+            [ShareController::class, 'duplicateFromShare']);
 
         // =========================================================
         // DEEPSEEK - GÉNÉRATION AUTOMATIQUE
