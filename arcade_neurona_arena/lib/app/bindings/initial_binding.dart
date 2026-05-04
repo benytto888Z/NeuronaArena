@@ -10,6 +10,7 @@ import '../../core/services/category_service.dart';
 import '../../core/services/question_service.dart';
 import '../../core/services/media_service.dart';
 import '../../core/services/deepseek_service.dart';
+import '../../core/services/share_service.dart';
 
 class InitialBinding extends Bindings {
   @override
@@ -28,5 +29,6 @@ class InitialBinding extends Bindings {
     Get.put(QuestionService(),     permanent: true);
     Get.put(MediaService(),        permanent: true);
     Get.put(DeepSeekService(),     permanent: true);
+    Get.put(ShareService(),        permanent: true);
   }
 }

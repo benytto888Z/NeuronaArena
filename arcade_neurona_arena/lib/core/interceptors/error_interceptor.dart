@@ -30,7 +30,7 @@ class ErrorInterceptor extends Interceptor {
     handler.next(enrichedError);
   }
 
-  String _getErrorMessage(DioException err) {
+  String? _getErrorMessage(DioException err) {
     switch (err.type) {
       case DioExceptionType.connectionTimeout:
         return 'Connexion au serveur trop lente. Réessayez.';
@@ -42,7 +42,8 @@ class ErrorInterceptor extends Interceptor {
         return 'Le serveur met trop de temps à répondre.';
 
       case DioExceptionType.connectionError:
-        return 'Impossible de se connecter au serveur. Vérifiez votre connexion.';
+     //   return err.message;
+       return 'Impossible de se connecter au serveur. Vérifiez votre connexion.';
 
       case DioExceptionType.badCertificate:
         return 'Certificat de sécurité invalide.';

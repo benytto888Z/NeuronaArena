@@ -1,0 +1,30 @@
+import 'package:get/get.dart';
+import '../../modules/backoffice/controllers/auth_controller.dart';
+import '../../modules/backoffice/controllers/dashboard_controller.dart';
+import '../../modules/backoffice/controllers/quiz_controller.dart';
+
+import '../../shared/services/api_service.dart';
+import '../srevices/storage_service.dart';
+
+
+class BackofficeBinding extends Bindings {
+  @override
+  void dependencies() {
+    // Services (déjà existants)
+    if (!Get.isRegistered<StorageService>()) {
+      Get.put<StorageService>(StorageService(), permanent: true);
+    }
+
+    if (!Get.isRegistered<ApiService>()) {
+      Get.put<ApiService>(ApiService(), permanent: true);
+    }
+
+    // Contrôleurs Backoffice
+    Get.lazyPut<AuthController>(() => AuthController(), fenix: true);
+    Get.lazyPut<DashboardController>(() => DashboardController(), fenix: true);
+    Get.lazyPut<QuizController>(() => QuizController(), fenix: true);
+    /*Get.lazyPut<CategoryController>(() => CategoryController(), fenix: true);
+    Get.lazyPut<DeepSeekController>(() => DeepSeekController(), fenix: true);
+    Get.lazyPut<ShareController>(() => ShareController(), fenix: true);*/
+  }
+}

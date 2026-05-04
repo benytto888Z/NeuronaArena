@@ -1,0 +1,85 @@
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class StorageService extends GetxService {
+  static const String _tokenKey = 'auth_token';
+  static const String _userIdKey = 'user_id';
+  static const String _userNameKey = 'user_name';
+  static const String _userEmailKey = 'user_email';
+  static const String _userRoleKey = 'user_role';
+  static const String _ttsEnabledKey = 'tts_enabled';
+  static const String _themeModeKey = 'theme_mode';
+
+  late SharedPreferences _prefs;
+
+  void setPrefs(SharedPreferences prefs) {
+    _prefs = prefs;
+  }
+
+  // ==========================================
+  // AUTHENTIFICATION
+  // ==========================================
+  String? get token => _prefs.getString(_tokenKey);
+  set token(String? value) {
+    if (value == null) {
+      _prefs.remove(_tokenKey);
+    } else {
+      _prefs.setString(_tokenKey, value);
+    }
+  }
+
+  int? get userId => _prefs.getInt(_userIdKey);
+  set userId(int? value) {
+    if (value == null) {
+      _prefs.remove(_userIdKey);
+    } else {
+      _prefs.setInt(_userIdKey, value);
+    }
+  }
+
+  String? get userName => _prefs.getString(_userNameKey);
+  set userName(String? value) {
+    if (value == null) {
+      _prefs.remove(_userNameKey);
+    } else {
+      _prefs.setString(_userNameKey, value);
+    }
+  }
+
+  String? get userEmail => _prefs.getString(_userEmailKey);
+  set userEmail(String? value) {
+    if (value == null) {
+      _prefs.remove(_userEmailKey);
+    } else {
+      _prefs.setString(_userEmailKey, value);
+    }
+  }
+
+  String? get userRole => _prefs.getString(_userRoleKey);
+  set userRole(String? value) {
+    if (value == null) {
+      _prefs.remove(_userRoleKey);
+    } else {
+      _prefs.setString(_userRoleKey, value);
+    }
+  }
+
+  bool get isLoggedIn => token != null && token!.isNotEmpty;
+
+  void clearAuth() {
+    _prefs.remove(_tokenKey);
+    _prefs.remove(_userIdKey);
+    _prefs.remove(_userNameKey);
+    _prefs.remove(_userEmailKey);
+    _prefs.remove(_userRoleKey);
+  }
+
+  // ==========================================
+  // PARAMÈTRES UTILISATEUR
+  // ==========================================
+  bool get isTtsEnabled => _prefs.getBool(_ttsEnabledKey) ?? true;
+  set isTtsEnabled(bool value) => _prefs.setBool(_ttsEnabledKey, value);
+
+  String get themeMode => _prefs.getString(_themeModeKey) ?? 'system';
+  set themeMode(String value) => _prefs.setString(_themeModeKey, value);
+}

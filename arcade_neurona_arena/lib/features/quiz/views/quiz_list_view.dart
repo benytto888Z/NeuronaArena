@@ -172,9 +172,8 @@ class QuizListView extends GetView<QuizListController> {
       quiz:        quiz,
       onTap:       () => controller.goToDetail(quiz),
       onQuestions: () => controller.goToQuestions(quiz),
-      onPublish:   quiz.isDraft
-          ? () => controller.publishQuiz(quiz)
-          : null,
+      onShare:     () => controller.shareQuiz(quiz),
+      onPublish:   quiz.isDraft ? () => controller.publishQuiz(quiz) : null,
       onDuplicate: () => controller.duplicateQuiz(quiz),
       onDelete:    () => controller.deleteQuiz(quiz),
     );

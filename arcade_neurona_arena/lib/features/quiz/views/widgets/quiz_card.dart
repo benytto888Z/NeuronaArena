@@ -1,4 +1,5 @@
 // lib/features/quiz/views/widgets/quiz_card.dart
+// VERSION COMPLÈTE avec onShare
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ class QuizCard extends StatelessWidget {
   final VoidCallback? onDuplicate;
   final VoidCallback? onDelete;
   final VoidCallback? onQuestions;
+  final VoidCallback? onShare;
 
   const QuizCard({
     super.key,
@@ -23,6 +25,7 @@ class QuizCard extends StatelessWidget {
     this.onDuplicate,
     this.onDelete,
     this.onQuestions,
+    this.onShare,
   });
 
   @override
@@ -43,33 +46,14 @@ class QuizCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize:       MainAxisSize.min,
           children: [
-            // ==========================================
-            // HEADER : Icône + Titre + Menu
-            // ==========================================
             _buildHeader(r),
             SizedBox(height: r.spaceSM + 2),
-
-            // ==========================================
-            // QUIZ ID (copiable)
-            // ==========================================
             _buildQuizIdChip(r),
             SizedBox(height: r.spaceSM + 2),
-
-            // ==========================================
-            // TAGS
-            // ==========================================
             _buildTags(r),
             SizedBox(height: r.spaceSM + 2),
-
-            // ==========================================
-            // DIVIDER
-            // ==========================================
             const Divider(height: 1),
             SizedBox(height: r.spaceSM),
-
-            // ==========================================
-            // FOOTER : Stats + Date
-            // ==========================================
             _buildFooter(r),
           ],
         ),
@@ -77,14 +61,10 @@ class QuizCard extends StatelessWidget {
     );
   }
 
-  // ==========================================
-  // HEADER
-  // ==========================================
   Widget _buildHeader(Responsive r) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Icône catégorie
         Container(
           width:  r.quizCardIconSize,
           height: r.quizCardIconSize,
@@ -100,8 +80,6 @@ class QuizCard extends StatelessWidget {
           ),
         ),
         SizedBox(width: r.spaceSM + 2),
-
-        // Titre + catégorie
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,16 +107,11 @@ class QuizCard extends StatelessWidget {
             ],
           ),
         ),
-
-        // Menu popup
         _buildPopupMenu(r),
       ],
     );
   }
 
-  // ==========================================
-  // QUIZ ID CHIP
-  // ==========================================
   Widget _buildQuizIdChip(Responsive r) {
     return InkWell(
       onTap: () {
@@ -154,18 +127,12 @@ class QuizCard extends StatelessWidget {
         decoration: BoxDecoration(
           color:        AppColors.primary.withOpacity(0.06),
           borderRadius: BorderRadius.circular(r.radiusSM),
-          border: Border.all(
-            color: AppColors.primary.withOpacity(0.15),
-          ),
+          border: Border.all(color: AppColors.primary.withOpacity(0.15)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.tag,
-              size:  r.iconSize(14),
-              color: AppColors.primary,
-            ),
+            Icon(Icons.tag, size: r.iconSize(14), color: AppColors.primary),
             SizedBox(width: r.spaceXS),
             Text(
               quiz.quizId,
@@ -178,20 +145,14 @@ class QuizCard extends StatelessWidget {
               ),
             ),
             SizedBox(width: r.spaceXS),
-            Icon(
-              Icons.copy,
-              size:  r.iconSize(12),
-              color: AppColors.primary.withOpacity(0.6),
-            ),
+            Icon(Icons.copy, size: r.iconSize(12),
+                color: AppColors.primary.withOpacity(0.6)),
           ],
         ),
       ),
     );
   }
 
-  // ==========================================
-  // TAGS
-  // ==========================================
   Widget _buildTags(Responsive r) {
     return Wrap(
       spacing:    r.spaceXS + 2,
@@ -209,9 +170,6 @@ class QuizCard extends StatelessWidget {
     );
   }
 
-  // ==========================================
-  // FOOTER
-  // ==========================================
   Widget _buildFooter(Responsive r) {
     return Row(
       children: [
@@ -235,7 +193,7 @@ class QuizCard extends StatelessWidget {
   }
 
   // ==========================================
-  // POPUP MENU
+  // ✅ POPUP MENU AVEC PARTAGE
   // ==========================================
   Widget _buildPopupMenu(Responsive r) {
     return PopupMenuButton<String>(
@@ -253,6 +211,9 @@ class QuizCard extends StatelessWidget {
           case 'questions':
             onQuestions?.call();
             break;
+          case 'share':
+            onShare?.call();
+            break;
           case 'publish':
             onPublish?.call();
             break;
@@ -265,26 +226,31 @@ class QuizCard extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
-        _buildPopupItem(r, 'questions', Icons.list_alt_rounded,
+        _popupItem(r, 'questions', Icons.list_alt_rounded,
             'Questions', AppColors.primary),
+
+        // ✅ PARTAGER (seulement si publié)
+        if (quiz.isPublished)
+          _popupItem(r, 'share', Icons.share_rounded,
+              'Partager', AppColors.secondary),
+
         if (quiz.isDraft)
-          _buildPopupItem(r, 'publish', Icons.publish_rounded,
+          _popupItem(r, 'publish', Icons.publish_rounded,
               'Publier', AppColors.success),
-        _buildPopupItem(r, 'duplicate', Icons.copy_rounded,
+
+        _popupItem(r, 'duplicate', Icons.copy_rounded,
             'Dupliquer', AppColors.info),
+
         const PopupMenuDivider(),
-        _buildPopupItem(r, 'delete', Icons.delete_outline_rounded,
+
+        _popupItem(r, 'delete', Icons.delete_outline_rounded,
             'Supprimer', AppColors.error),
       ],
     );
   }
 
-  PopupMenuItem<String> _buildPopupItem(
-      Responsive r,
-      String value,
-      IconData icon,
-      String label,
-      Color color,
+  PopupMenuItem<String> _popupItem(
+      Responsive r, String value, IconData icon, String label, Color color,
       ) {
     return PopupMenuItem<String>(
       value: value,
@@ -305,9 +271,6 @@ class QuizCard extends StatelessWidget {
     );
   }
 
-  // ==========================================
-  // HELPERS
-  // ==========================================
   Widget _buildTag(Responsive r, String label, Color color) {
     return Container(
       padding: EdgeInsets.symmetric(
@@ -335,13 +298,8 @@ class QuizCard extends StatelessWidget {
       children: [
         Icon(icon, size: r.iconSize(15), color: AppColors.textSecondary),
         SizedBox(width: r.spaceXS),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: r.fontXS,
-            color:    AppColors.textSecondary,
-          ),
-        ),
+        Text(value, style: TextStyle(
+            fontSize: r.fontXS, color: AppColors.textSecondary)),
       ],
     );
   }

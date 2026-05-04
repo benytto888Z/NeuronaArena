@@ -7,6 +7,7 @@ import '../../../core/models/quiz_model.dart';
 import '../../../core/models/paginated_model.dart';
 import '../../../core/services/quiz_service.dart';
 import '../../../core/utils/helpers.dart';
+import '../../share/controllers/share_controller.dart';
 
 class QuizListController extends GetxController {
   final QuizService _quizService = Get.find<QuizService>();
@@ -267,5 +268,23 @@ class QuizListController extends GetxController {
     searchController.dispose();
     scrollController.dispose();
     super.onClose();
+  }
+
+  // Ajouter cette méthode dans la classe
+
+  // ==========================================
+  // PARTAGER
+  // ==========================================
+  void shareQuiz(QuizModel quiz) {
+    if (!quiz.isPublished) {
+      Helpers.showWarning('Publiez le quiz avant de le partager.');
+      return;
+    }
+
+    final shareCtrl = Get.put(ShareController());
+    shareCtrl.createShare(
+      quizId:    quiz.quizId,
+      quizTitle: quiz.title,
+    );
   }
 }

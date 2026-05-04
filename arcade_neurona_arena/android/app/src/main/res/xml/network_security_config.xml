@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Autoriser le trafic HTTP non chiffré -->
+    <!-- ✅ Autoriser tout le trafic (debug) -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
+            <!-- Certificats système -->
             <certificates src="system" />
+            <!-- Certificats utilisateur (Let's Encrypt etc.) -->
+            <certificates src="user" />
         </trust-anchors>
     </base-config>
 
-    <!-- Autoriser spécifiquement votre serveur -->
+    <!-- ✅ Domaines spécifiques -->
     <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">amzelitegames.com</domain>
+        <domain includeSubdomains="true">apineurona.amzelitegames.com</domain>
+        <domain includeSubdomains="true">neurona.amzelitegames.com</domain>
         <domain includeSubdomains="true">192.168.100.34</domain>
-
         <domain includeSubdomains="true">10.0.2.2</domain>
         <domain includeSubdomains="true">localhost</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
     </domain-config>
 </network-security-config>

@@ -12,6 +12,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/common/na_button.dart';
 import '../../../shared/widgets/common/na_loading.dart';
 import '../../../shared/widgets/layout/main_layout.dart';
+import '../../share/controllers/share_controller.dart';
 
 class QuizDetailView extends StatefulWidget {
   const QuizDetailView({super.key});
@@ -272,6 +273,23 @@ class _QuizDetailViewState extends State<QuizDetailView> {
           ),
           SizedBox(height: r.spaceSM),
 
+          // ✅ BOUTON PARTAGER
+          if (quiz!.isPublished) ...[
+            NaButton(
+              text:      'Partager',
+              onPressed: () {
+                final shareCtrl = Get.put(ShareController());
+                shareCtrl.createShare(
+                  quizId:    quiz!.quizId,
+                  quizTitle: quiz!.title,
+                );
+              },
+              type: NaButtonType.secondary,
+              icon: Icons.share_rounded,
+            ),
+            SizedBox(height: r.spaceSM),
+          ],
+
           if (quiz!.isDraft)
             NaButton(
               text:      'Publier',
@@ -283,7 +301,6 @@ class _QuizDetailViewState extends State<QuizDetailView> {
       ),
     );
   }
-
   Widget _buildRoundsCard(Responsive r) {
     return Container(
       padding: EdgeInsets.all(r.cardPadding),

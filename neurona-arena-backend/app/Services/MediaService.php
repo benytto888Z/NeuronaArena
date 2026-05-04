@@ -7,45 +7,11 @@ use App\Models\Question;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
 
 class MediaService
 {
-    private ImageManager $imageManager;
-
-    public function __construct()
-    {
-        $this->imageManager = new ImageManager(new Driver());
-    }
-
     // =========================================================
-    // VALIDER ET UPLOADER UN MÉDIA
-    // =========================================================
-    public function handleUpload(
-        UploadedFile $file,
-        string       $type,
-        ?Question    $question = null
-    ): array {
-        if ($type === 'image') {
-            $result = $this->processImage($file);
-        } else {
-            $result = $this->processAudio($file);
-        }
-
-        if ($question) {
-            $this->deleteQuestionMedia($question);
-            $question->update([
-                'media_type' => $type,
-                'media_url'  => $result['url'],
-            ]);
-        }
-
-        return $result;
-    }
-
-    // =========================================================
-    // TRAITER UNE IMAGE
+    // TRAITER IMAGE AVEC GD
     // =========================================================
     public function processImage(UploadedFile $file): array
     {
@@ -53,14 +19,55 @@ class MediaService
         $directory = 'questions/images';
         $fullPath  = $directory . '/' . $filename;
 
-        $image = $this->imageManager->read($file->getRealPath());
+        // Lire l'image avec GD
+        $sourceImage = $this->createGdImage($file);
 
-        if ($image->width() > 1920 || $image->height() > 1080) {
-            $image->scaleDown(width: 1920, height: 1080);
+        if ($sourceImage === null) {
+            return $this->storeDirectly($file, $directory, 'image');
         }
 
-        $encoded = $image->toWebp(quality: 85);
-        Storage::disk('public')->put($fullPath, $encoded);
+        $origWidth  = imagesx($sourceImage);
+        $origHeight = imagesy($sourceImage);
+
+        $maxWidth  = 1920;
+        $maxHeight = 1080;
+
+        $newWidth  = $origWidth;
+        $newHeight = $origHeight;
+
+        if ($origWidth > $maxWidth || $origHeight > $maxHeight) {
+            $ratio     = min($maxWidth / $origWidth, $maxHeight / $origHeight);
+            $newWidth  = (int) round($origWidth * $ratio);
+            $newHeight = (int) round($origHeight * $ratio);
+        }
+
+        $resized = imagecreatetruecolor($newWidth, $newHeight);
+        imagealphablending($resized, false);
+        imagesavealpha($resized, true);
+        $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+        imagefill($resized, 0, 0, $transparent);
+
+        imagecopyresampled(
+            $resized, $sourceImage,
+            0, 0, 0, 0,
+            $newWidth, $newHeight,
+            $origWidth, $origHeight
+        );
+
+        ob_start();
+        if (function_exists('imagewebp')) {
+            imagewebp($resized, null, 85);
+        } else {
+            $filename = Str::uuid() . '.jpg';
+            $fullPath = $directory . '/' . $filename;
+            imagejpeg($resized, null, 85);
+        }
+        $imageData = ob_get_clean();
+
+        imagedestroy($sourceImage);
+        imagedestroy($resized);
+
+        Storage::disk('public')->put($fullPath, $imageData);
 
         return [
             'url'      => $this->getStorageUrl($fullPath),
@@ -72,13 +79,54 @@ class MediaService
     }
 
     // =========================================================
-    // TRAITER UN AUDIO
+    // TRAITER AUDIO
     // =========================================================
     public function processAudio(UploadedFile $file): array
     {
+        return $this->storeDirectly($file, 'questions/audio', 'audio');
+    }
+
+    // =========================================================
+    // CRÉER RESSOURCE GD
+    // =========================================================
+    private function createGdImage(UploadedFile $file)
+    {
+        $mime = $file->getMimeType();
+        $path = $file->getRealPath();
+
+        try {
+            return match ($mime) {
+                'image/jpeg', 'image/jpg' => imagecreatefromjpeg($path),
+                'image/png'               => imagecreatefrompng($path),
+                'image/gif'               => imagecreatefromgif($path),
+                'image/webp'              => function_exists('imagecreatefromwebp')
+                                             ? imagecreatefromwebp($path) : null,
+                default                   => $this->createFromString($path),
+            };
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
+
+    private function createFromString(string $path)
+    {
+        $content = file_get_contents($path);
+        if ($content === false) return null;
+
+        $image = @imagecreatefromstring($content);
+        return $image !== false ? $image : null;
+    }
+
+    // =========================================================
+    // STOCKER DIRECTEMENT (fallback sans GD)
+    // =========================================================
+    private function storeDirectly(
+        UploadedFile $file,
+        string $directory,
+        string $type
+    ): array {
         $extension = strtolower($file->getClientOriginalExtension());
         $filename  = Str::uuid() . '.' . $extension;
-        $directory = 'questions/audio';
         $fullPath  = $directory . '/' . $filename;
 
         Storage::disk('public')->putFileAs($directory, $file, $filename);
@@ -87,21 +135,24 @@ class MediaService
             'url'      => $this->getStorageUrl($fullPath),
             'path'     => $fullPath,
             'filename' => $filename,
-            'type'     => 'audio',
+            'type'     => $type,
             'size_kb'  => round(Storage::disk('public')->size($fullPath) / 1024, 2),
         ];
     }
 
     // =========================================================
-    // ✅ HELPER : GÉNÉRER L'URL DE STOCKAGE
+    // URL DE STOCKAGE
     // =========================================================
     public function getStorageUrl(string $path): string
     {
-        return asset('storage/' . $path);
+        $appUrl = rtrim(config('app.url'), '/');
+        $path   = ltrim($path, '/');
+
+        return "{$appUrl}/storage/{$path}";
     }
 
     // =========================================================
-    // SUPPRIMER LE MÉDIA D'UNE QUESTION
+    // SUPPRIMER MÉDIA D'UNE QUESTION
     // =========================================================
     public function deleteQuestionMedia(Question $question): bool
     {
@@ -140,7 +191,30 @@ class MediaService
     }
 
     // =========================================================
-    // EXTRAIRE LE PATH RELATIF DEPUIS UNE URL
+    // UPLOAD DEPUIS FICHIER
+    // =========================================================
+    public function handleUpload(
+        UploadedFile $file,
+        string       $type,
+        ?Question    $question = null
+    ): array {
+        $result = $type === 'image'
+            ? $this->processImage($file)
+            : $this->processAudio($file);
+
+        if ($question) {
+            $this->deleteQuestionMedia($question);
+            $question->update([
+                'media_type' => $type,
+                'media_url'  => $result['url'],
+            ]);
+        }
+
+        return $result;
+    }
+
+    // =========================================================
+    // EXTRAIRE PATH DEPUIS URL
     // =========================================================
     public function extractPath(string $url): ?string
     {
@@ -149,16 +223,11 @@ class MediaService
             return $parts[1] ?? null;
         }
 
-        $storageUrl = config('app.url') . '/storage/';
-        if (str_contains($url, $storageUrl)) {
-            return str_replace($storageUrl, '', $url);
-        }
-
         return null;
     }
 
     // =========================================================
-    // VÉRIFIER SI UN FICHIER EXISTE
+    // VÉRIFIER EXISTENCE
     // =========================================================
     public function exists(string $url): bool
     {

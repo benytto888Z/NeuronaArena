@@ -149,3 +149,60 @@ class QuizShare extends Model
         $this->update(['is_active' => false]);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Il y a d'abord ceci :  Étape 4 – CRUD Catégories et Sous-catégories (réservé SuperAdmin)
+
+
+
+    "game_mode": "4_players",
+    "category_id": 1,
+    "subcategory_id": 71,
+    "language": "fr",
+    "difficulty": "moyen",
+    "title": "Le monde animal",
+    "description": "la vie des animaux"
+
+
+

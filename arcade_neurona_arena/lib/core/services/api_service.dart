@@ -1,6 +1,9 @@
 // lib/core/services/api_service.dart
 
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:flutter/foundation.dart';
@@ -33,6 +36,17 @@ class ApiService extends GetxService {
         },
       ),
     );
+
+    // ✅ ACCEPTER LES CERTIFICATS SSL SUR ANDROID/iOS
+    if (!kIsWeb) {
+      (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
+        final client = HttpClient();
+        // Accepter tous les certificats (développement)
+        client.badCertificateCallback =
+            (X509Certificate cert, String host, int port) => true;
+        return client;
+      };
+    }
 
     // Intercepteurs dans l'ordre
     _dio.interceptors.addAll([

@@ -18,6 +18,12 @@ class AuthInterceptor extends Interceptor {
 
     // Headers par défaut
     options.headers['Accept'] = 'application/json';
+    /*Options(
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+      },
+    );*/
 
     handler.next(options);
   }
