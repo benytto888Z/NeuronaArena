@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/question_form_controller.dart';
 import '../../../core/styles/app_styles.dart';
 import '../../../core/utils/dimens.dart';
-import 'answers_editor.dart';  // ← import du widget AnswersEditor
+import 'answers_editor.dart';
 
 class QuestionFormScreen extends StatelessWidget {
   const QuestionFormScreen({super.key});
@@ -29,7 +29,6 @@ class QuestionFormScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Round
                 DropdownButtonFormField<int>(
                   value: controller.roundNumber.value,
                   items: const [
@@ -43,7 +42,6 @@ class QuestionFormScreen extends StatelessWidget {
                 ),
                 SizedBox(height: Dimens.sixTeen),
 
-                // Question text
                 TextFormField(
                   controller: controller.textController,
                   decoration: const InputDecoration(labelText: 'Question'),
@@ -52,7 +50,6 @@ class QuestionFormScreen extends StatelessWidget {
                 ),
                 SizedBox(height: Dimens.sixTeen),
 
-                // Media type + upload
                 Row(
                   children: [
                     Expanded(
@@ -85,7 +82,6 @@ class QuestionFormScreen extends StatelessWidget {
                   ),
                 SizedBox(height: Dimens.sixTeen),
 
-                // Difficulté
                 DropdownButtonFormField<String>(
                   value: controller.difficulty.value,
                   items: const [
@@ -98,7 +94,6 @@ class QuestionFormScreen extends StatelessWidget {
                 ),
                 SizedBox(height: Dimens.sixTeen),
 
-                // Timer
                 TextFormField(
                   controller: controller.timerController,
                   keyboardType: TextInputType.number,
@@ -111,7 +106,6 @@ class QuestionFormScreen extends StatelessWidget {
                 ),
                 SizedBox(height: Dimens.sixTeen),
 
-                // Explication
                 TextFormField(
                   controller: controller.explanationController,
                   decoration: const InputDecoration(labelText: 'Explication (optionnelle)'),
@@ -119,13 +113,11 @@ class QuestionFormScreen extends StatelessWidget {
                 ),
                 SizedBox(height: Dimens.twentyFour),
 
-                // Réponses
                 const Text('Réponses (A, B, C, D)', style: TextStyle(fontWeight: FontWeight.bold)),
                 SizedBox(height: Dimens.eight),
                 AnswersEditor(controller: controller),
                 SizedBox(height: Dimens.twentyFour),
 
-                // Bouton sauvegarder
                 SizedBox(
                   width: double.infinity,
                   height: Dimens.fifty,

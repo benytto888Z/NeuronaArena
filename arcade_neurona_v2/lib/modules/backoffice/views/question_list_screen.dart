@@ -34,6 +34,26 @@ class QuestionListScreen extends StatelessWidget {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
         }
+        // Vérifier s'il y a au moins une question dans un round
+        bool hasAnyQuestion = controller.questionsByRound.values.any((list) => list.isNotEmpty);
+        if (!hasAnyQuestion) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.help_outline, size: 80, color: Colors.grey),
+                SizedBox(height: Dimens.sixTeen),
+                Text('Aucune question pour ce quiz', style: AppStyles.style16NormalGrey),
+                SizedBox(height: Dimens.twentyFour),
+                ElevatedButton(
+                  onPressed: () => controller.addQuestion(1),
+                  child: const Text('Ajouter une question'),
+                ),
+              ],
+            ),
+          );
+        }
+        // Utiliser un StatefulBuilder ou garder le DefaultTabController en dehors de l'Obx
         return DefaultTabController(
           length: 4,
           child: Column(
@@ -106,9 +126,7 @@ class _RoundQuestionsList extends StatelessWidget {
         return Card(
           margin: EdgeInsets.only(bottom: Dimens.twelve),
           child: ListTile(
-            leading: CircleAvatar(
-              child: Text('${index + 1}'),
-            ),
+            leading: CircleAvatar(child: Text('${index + 1}')),
             title: Text(q.text, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(
               'Timer: ${q.timerSeconds}s • ${q.difficultyLabel} • ${q.hasMedia ? 'Média' : 'Texte'}',

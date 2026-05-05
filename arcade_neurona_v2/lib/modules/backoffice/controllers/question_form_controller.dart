@@ -15,7 +15,6 @@ class QuestionFormController extends GetxController {
   final isEditing = false.obs;
   final isLoading = false.obs;
 
-  // Formulaire
   final formKey = GlobalKey<FormState>();
   final roundNumber = 1.obs;
   final textController = TextEditingController();
@@ -25,10 +24,7 @@ class QuestionFormController extends GetxController {
   final timerController = TextEditingController();
   final explanationController = TextEditingController();
 
-  // Réponses
   final answers = <AnswerModel>[].obs;
-
-  // Upload
   final mediaFile = Rxn<XFile>();
 
   @override

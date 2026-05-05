@@ -22,17 +22,21 @@ class QuestionController extends GetxController {
     isLoading.value = true;
     try {
       final response = await _api.getQuestions(quizId);
-      final Map<String, dynamic> data = response['data'];
-      final rounds = {
-        1: <QuestionModel>[],
-        2: <QuestionModel>[],
-        3: <QuestionModel>[],
-        4: <QuestionModel>[],
+      // Structure attendue: { success: true, data: { round_1: {...}, round_2: {...}, ... } }
+      final Map<String, dynamic> data = response['data'] ?? {};
+      final rounds = <int, List<QuestionModel>>{
+        1: [],
+        2: [],
+        3: [],
+        4: [],
       };
+
       for (int r = 1; r <= 4; r++) {
-        final roundKey = 'round$r';
-        if (data[roundKey] != null && data[roundKey]['questions'] != null) {
-          final List questionsData = data[roundKey]['questions'];
+        // Utiliser round_1, round_2...
+        final roundKey = 'round_$r';
+        final roundData = data[roundKey];
+        if (roundData != null && roundData is Map) {
+          final List questionsData = roundData['questions'] ?? [];
           rounds[r] = questionsData
               .map((q) => QuestionModel.fromJson(q))
               .toList();
@@ -57,7 +61,7 @@ class QuestionController extends GetxController {
 
     try {
       await _api.deleteQuestion(question.id);
-      await loadQuestions(); // recharger
+      await loadQuestions();
       Helpers.showSuccess('Question supprimée');
     } catch (e) {
       Helpers.showError('Erreur suppression');

@@ -230,6 +230,11 @@ class ApiService extends GetxService {
   // ==========================================
   // QUESTIONS
   // ==========================================
+  // Récupérer les questions d'un quiz (avec structure par round)
+  Future<Map<String, dynamic>> getQuestions(String quizId) async {
+    final response = await _dio.get('/quizzes/$quizId/questions');
+    return response.data;
+  }
   Future<QuestionModel> addQuestion(
     String quizId,
     Map<String, dynamic> data,
@@ -420,10 +425,6 @@ class ApiService extends GetxService {
     return data.map((json) => SubCategoryModel.fromJson(json)).toList();
   }
 
-  // Récupérer les questions d'un quiz (avec structure par round)
-  Future<Map<String, dynamic>> getQuestions(String quizId) async {
-    final response = await _dio.get('/quizzes/$quizId/questions');
-    return response.data;
-  }
+
 
 }

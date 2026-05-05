@@ -58,19 +58,12 @@ class QuestionModel {
     };
   }
 
-  // ==========================================
-  // GETTERS UTILITAIRES
-  // ==========================================
   String get difficultyLabel {
     switch (difficulty) {
-      case 'facile':
-        return 'Facile';
-      case 'moyen':
-        return 'Moyen';
-      case 'difficile':
-        return 'Difficile';
-      default:
-        return difficulty;
+      case 'facile': return 'Facile';
+      case 'moyen': return 'Moyen';
+      case 'difficile': return 'Difficile';
+      default: return difficulty;
     }
   }
 
