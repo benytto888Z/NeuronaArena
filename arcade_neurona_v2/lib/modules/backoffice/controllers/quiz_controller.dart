@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../shared/services/api_service.dart';
 import '../../../shared/models/quiz_model.dart';
-import '../../../shared/models/category_model.dart';
+import '../../../core/utils/helpers.dart';
 
 class QuizController extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
 
   final quizzes = <QuizModel>[].obs;
   final isLoading = false.obs;
+  final isRefreshing = false.obs;
   final hasMore = true.obs;
   var currentPage = 1.obs;
+  var totalItems = 0.obs;
 
   // Filtres
   final selectedStatus = Rx<String?>(null);
@@ -19,21 +21,10 @@ class QuizController extends GetxController {
   final searchQuery = ''.obs;
   final sortBy = 'created_at'.obs;
 
-  final categories = <CategoryModel>[].obs;
-
   @override
   void onInit() {
     super.onInit();
-    loadCategories();
     loadQuizzes();
-  }
-
-  Future<void> loadCategories() async {
-    try {
-      categories.value = await _apiService.getCategories();
-    } catch (e) {
-      print('Erreur chargement catégories: $e');
-    }
   }
 
   Future<void> loadQuizzes({bool refresh = false}) async {
@@ -42,7 +33,6 @@ class QuizController extends GetxController {
       quizzes.clear();
       hasMore.value = true;
     }
-
     if (!hasMore.value) return;
 
     isLoading.value = true;
@@ -54,48 +44,44 @@ class QuizController extends GetxController {
         search: searchQuery.value.isEmpty ? null : searchQuery.value,
         sortBy: sortBy.value,
         page: currentPage.value,
+        perPage: 20,
       );
 
-      final List newQuizzes = response['data'] ?? [];
-      final List<QuizModel> parsedQuizzes = newQuizzes
-          .map((q) => QuizModel.fromJson(q))
-          .toList();
+      final List<dynamic> data = response['data'] ?? [];
+      final List<QuizModel> newQuizzes = data.map((json) => QuizModel.fromJson(json)).toList();
 
       if (refresh) {
-        quizzes.value = parsedQuizzes;
+        quizzes.assignAll(newQuizzes);
       } else {
-        quizzes.addAll(parsedQuizzes);
+        quizzes.addAll(newQuizzes);
       }
 
-      hasMore.value = parsedQuizzes.length >= 20;
+      totalItems.value = response['total'] ?? quizzes.length;
+      hasMore.value = newQuizzes.length >= 20;
       if (hasMore.value) currentPage.value++;
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de charger les quiz');
+      Helpers.showError('Erreur lors du chargement des quiz');
     } finally {
       isLoading.value = false;
+      isRefreshing.value = false;
     }
   }
 
   Future<void> deleteQuiz(QuizModel quiz) async {
-    final confirm = await Get.dialog<bool>(
-      AlertDialog(
-        title: const Text('Supprimer le quiz'),
-        content: Text('Voulez-vous vraiment supprimer "${quiz.title}" ?'),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Annuler')),
-          TextButton(onPressed: () => Get.back(result: true), child: const Text('Supprimer', style: TextStyle(color: Colors.red))),
-        ],
-      ),
+    final confirm = await Helpers.showConfirmDialog(
+      title: 'Supprimer le quiz',
+      message: 'Voulez-vous vraiment supprimer "${quiz.title}" ?',
+      confirmText: 'Supprimer',
+      confirmColor: Colors.red,
     );
-
-    if (confirm != true) return;
+    if (!confirm) return;
 
     try {
       await _apiService.deleteQuiz(quiz.quizId);
       quizzes.remove(quiz);
-      Get.snackbar('Succès', 'Quiz supprimé');
+      Helpers.showSuccess('Quiz supprimé');
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de supprimer le quiz');
+      Helpers.showError('Impossible de supprimer le quiz');
     }
   }
 
@@ -104,9 +90,9 @@ class QuizController extends GetxController {
       await _apiService.publishQuiz(quiz.quizId);
       quiz.status = 'published';
       quizzes.refresh();
-      Get.snackbar('Succès', 'Quiz publié ! Code: ${quiz.quizId}');
+      Helpers.showSuccess('Quiz publié ! Code: ${quiz.quizId}');
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de publier le quiz');
+      Helpers.showError('Impossible de publier le quiz');
     }
   }
 
@@ -115,9 +101,9 @@ class QuizController extends GetxController {
       final response = await _apiService.duplicateQuiz(quiz.quizId);
       final newQuiz = QuizModel.fromJson(response['data']['quiz']);
       quizzes.insert(0, newQuiz);
-      Get.snackbar('Succès', 'Quiz dupliqué : ${newQuiz.title}');
+      Helpers.showSuccess('Quiz dupliqué : ${newQuiz.title}');
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de dupliquer');
+      Helpers.showError('Impossible de dupliquer');
     }
   }
 
@@ -126,9 +112,9 @@ class QuizController extends GetxController {
       await _apiService.toggleVisibility(quiz.quizId);
       quiz.isPublic = !quiz.isPublic;
       quizzes.refresh();
-      Get.snackbar('Succès', quiz.isPublic ? 'Quiz public' : 'Quiz privé');
+      Helpers.showSuccess(quiz.isPublic ? 'Quiz public' : 'Quiz privé');
     } catch (e) {
-      Get.snackbar('Erreur', 'Impossible de modifier la visibilité');
+      Helpers.showError('Impossible de modifier la visibilité');
     }
   }
 
@@ -150,9 +136,10 @@ class QuizController extends GetxController {
     loadQuizzes(refresh: true);
   }
 
-  void refreshList() {
+  Future<void> refreshList() async {
     isRefreshing.value = true;
-    loadQuizzes(refresh: true);
+    await loadQuizzes(refresh: true);
+    isRefreshing.value = false;
   }
 
   void loadMore() {

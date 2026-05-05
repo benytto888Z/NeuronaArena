@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
-import '../../../core/srevices/storage_service.dart';
+import '../../../core/services/storage_service.dart';
+
 import '../../../shared/services/api_service.dart';
 import '../../../shared/models/quiz_model.dart';
 

@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import '../core/bindings/backoffice_binding.dart';
 import '../core/bindings/game_binding.dart';
+import '../modules/backoffice/views/question_form_screen.dart';
+import '../modules/backoffice/views/question_list_screen.dart';
 import '../modules/backoffice/views/splash_screen.dart';
 import '../modules/backoffice/views/login_screen.dart';
 import '../modules/backoffice/views/register_screen.dart';
@@ -8,7 +10,7 @@ import '../modules/backoffice/views/dashboard_screen.dart';
 import '../modules/backoffice/views/quiz_list_screen.dart';
 import '../modules/backoffice/views/quiz_form_screen.dart';
 import '../modules/backoffice/views/categories_screen.dart';
-import '../modules/backoffice/views/deepseek_generate_screen.dart';
+import '../modules/backoffice/views/neurobot_generate_screen.dart';
 import '../modules/backoffice/views/shares_screen.dart';
 import '../modules/backoffice/views/settings_screen.dart';
 
@@ -72,10 +74,19 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.BACKOFFICE_DEEPSEEK,
-      page: () => const DeepSeekGenerateScreen(),
+      page: () => const NeuroBotGenerateScreen(),
       transition: Transition.rightToLeft,
       binding: BackofficeBinding(),
     ),
+
+    GetPage(
+      name: AppRoutes.BACKOFFICE_NEUROBOT,
+      page: () => const NeuroBotGenerateScreen(),
+      transition: Transition.rightToLeft,
+      binding: BackofficeBinding(),
+    ),
+
+
     GetPage(
       name: AppRoutes.BACKOFFICE_SHARES,
       page: () => const SharesScreen(),
@@ -85,6 +96,18 @@ class AppPages {
     GetPage(
       name: AppRoutes.BACKOFFICE_SETTINGS,
       page: () => const SettingsScreen(),
+      transition: Transition.rightToLeft,
+      binding: BackofficeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.BACKOFFICE_QUESTION_LIST,
+      page: () => const QuestionListScreen(),
+      transition: Transition.rightToLeft,
+      binding: BackofficeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.BACKOFFICE_QUESTION_FORM,
+      page: () => const QuestionFormScreen(),
       transition: Transition.rightToLeft,
       binding: BackofficeBinding(),
     ),

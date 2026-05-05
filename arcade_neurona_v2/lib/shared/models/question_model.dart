@@ -54,10 +54,25 @@ class QuestionModel {
       'difficulty': difficulty,
       'timer_seconds': timerSeconds,
       'explanation': explanation,
-      'answers': answers.map((a) => a?.toJson()).toList(),
+      'answers': answers.map((a) => a.toJson()).toList(),
     };
   }
 
-  bool get hasMedia => mediaType != 'none' && mediaUrl != null;
-  bool get isComplete => answers.length == 4 && answers.where((a) => a.isCorrect).length == 1;
+  // ==========================================
+  // GETTERS UTILITAIRES
+  // ==========================================
+  String get difficultyLabel {
+    switch (difficulty) {
+      case 'facile':
+        return 'Facile';
+      case 'moyen':
+        return 'Moyen';
+      case 'difficile':
+        return 'Difficile';
+      default:
+        return difficulty;
+    }
+  }
+
+  bool get hasMedia => mediaType != 'none' && mediaUrl != null && mediaUrl!.isNotEmpty;
 }

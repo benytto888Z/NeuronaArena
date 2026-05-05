@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../shared/services/api_service.dart';
+import '../../../shared/models/question_model.dart';
+import '../../../core/utils/helpers.dart';
+
+class QuestionController extends GetxController {
+  final ApiService _api = Get.find();
+  final String quizId = Get.arguments['quiz_id'] as String;
+  final String quizTitle = Get.arguments['quiz_title'] ?? 'Quiz';
+
+  final isLoading = false.obs;
+  final questionsByRound = <int, List<QuestionModel>>{}.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadQuestions();
+  }
+
+  Future<void> loadQuestions() async {
+    isLoading.value = true;
+    try {
+      final response = await _api.getQuestions(quizId);
+      final Map<String, dynamic> data = response['data'];
+      final rounds = {
+        1: <QuestionModel>[],
+        2: <QuestionModel>[],
+        3: <QuestionModel>[],
+        4: <QuestionModel>[],
+      };
+      for (int r = 1; r <= 4; r++) {
+        final roundKey = 'round$r';
+        if (data[roundKey] != null && data[roundKey]['questions'] != null) {
+          final List questionsData = data[roundKey]['questions'];
+          rounds[r] = questionsData
+              .map((q) => QuestionModel.fromJson(q))
+              .toList();
+        }
+      }
+      questionsByRound.value = rounds;
+    } catch (e) {
+      Helpers.showError('Erreur chargement questions');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> deleteQuestion(QuestionModel question) async {
+    final confirm = await Helpers.showConfirmDialog(
+      title: 'Supprimer la question',
+      message: 'Voulez-vous vraiment supprimer cette question ?',
+      confirmText: 'Supprimer',
+      confirmColor: Colors.red,
+    );
+    if (!confirm) return;
+
+    try {
+      await _api.deleteQuestion(question.id);
+      await loadQuestions(); // recharger
+      Helpers.showSuccess('Question supprimée');
+    } catch (e) {
+      Helpers.showError('Erreur suppression');
+    }
+  }
+
+  void editQuestion(QuestionModel question) {
+    Get.toNamed('/backoffice/question/form', arguments: {
+      'quiz_id': quizId,
+      'question': question,
+    })?.then((_) => loadQuestions());
+  }
+
+  void addQuestion(int roundNumber) {
+    Get.toNamed('/backoffice/question/form', arguments: {
+      'quiz_id': quizId,
+      'round_number': roundNumber,
+    })?.then((_) => loadQuestions());
+  }
+}

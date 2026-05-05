@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide MultipartFile, FormData;
-import '../../core/srevices/storage_service.dart';
+import '../../core/services/storage_service.dart';
 import '../models/quiz_model.dart';
 import '../models/question_model.dart';
 import '../models/category_model.dart';
@@ -390,4 +390,40 @@ class ApiService extends GetxService {
     final List data = response.data['data'];
     return data.map((j) => CategoryModel.fromJson(j)).toList();
   }
+
+  Future<Map<String, dynamic>> generateQuizWithLongTimeout(Map<String, dynamic> data) async {
+    // Créer une instance temporaire avec timeout long
+    final dioLong = Dio(BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 180), // 3 minutes
+      receiveTimeout: const Duration(seconds: 180),
+      headers: {'Content-Type': 'application/json'},
+    ));
+
+    // Ajouter le token
+    final token = Get.find<StorageService>().token;
+    if (token != null && token.isNotEmpty) {
+      dioLong.options.headers['Authorization'] = 'Bearer $token';
+    }
+
+    try {
+      final response = await dioLong.post('/deepseek/generate', data: data);
+      return response.data;
+    } finally {
+      dioLong.close();
+    }
+  }
+
+  Future<List<SubCategoryModel>> getSubCategories(int categoryId) async {
+    final response = await _dio.get('/categories/$categoryId/sub-categories');
+    final List data = response.data['data'];
+    return data.map((json) => SubCategoryModel.fromJson(json)).toList();
+  }
+
+  // Récupérer les questions d'un quiz (avec structure par round)
+  Future<Map<String, dynamic>> getQuestions(String quizId) async {
+    final response = await _dio.get('/quizzes/$quizId/questions');
+    return response.data;
+  }
+
 }

@@ -78,4 +78,9 @@ abstract class AppRoutes {
   // ==========================================
   static const BRIDGE_TO_GAME = '/bridge/to-game';
   static const BRIDGE_TO_BACKOFFICE = '/bridge/to-backoffice';
+
+  static const BACKOFFICE_NEUROBOT = '/backoffice/neurobot';
+  static const BACKOFFICE_QUESTION_LIST = '/backoffice/question/list';
+
+
 }

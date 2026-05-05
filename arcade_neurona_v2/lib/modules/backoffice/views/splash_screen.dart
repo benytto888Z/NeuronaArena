@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
 
-import '../../../core/srevices/storage_service.dart';
+import '../../../core/services/storage_service.dart';
 import 'dashboard_screen.dart';
 import 'login_screen.dart';
 

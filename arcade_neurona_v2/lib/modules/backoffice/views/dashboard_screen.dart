@@ -1,3 +1,4 @@
+import 'package:arcade_neurona_v2/core/constants/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -121,8 +122,8 @@ class DashboardScreen extends StatelessWidget {
                       onTap: () => Get.toNamed('/library'),
                     ),
                     _ActionCard(
-                      title: 'DeepSeek',
-                      icon: Icons.auto_awesome,
+                      title: 'neurobot_ai'.tr,
+                      icon: AppIcons.neuroBot,
                       color: ColorValues.gameTimer,
                       onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_DEEPSEEK),
                     ),
