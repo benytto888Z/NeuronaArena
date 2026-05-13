@@ -72,31 +72,31 @@ class Responsive {
   // ==========================================
   double fontSize(double size) {
     if (isMobilePhone) {
-      if (isLandscape) return size * 0.7;
+      if (isLandscape) return size * 0.85;
       if (height <= 600) return size * 0.8;
       if (height <= 700) return size * 0.9;
       return size * 0.95;
     }
     if (isTablet) {
-      if (isLandscape) return size * 0.9;
-      return size * 0.95;
+      if (isLandscape) return size * 0.95;
+      return size * 0.99;
     }
     if (isLargeScreen) return size * 1.05;
     return size;
   }
 
   // Tailles prédéfinies
-  double get fontXS  => fontSize(10);
-  double get fontSM  => fontSize(12);
-  double get fontMD  => fontSize(14);
-  double get fontLG  => fontSize(16);
-  double get fontXL  => fontSize(18);
-  double get fontXXL => fontSize(20);
-  double get fontH4  => fontSize(22);
-  double get fontH3  => fontSize(24);
-  double get fontH2  => fontSize(28);
-  double get fontH1  => fontSize(32);
-  double get fontDisplay => fontSize(40);
+  double get fontXS  => fontSize(14);
+  double get fontSM  => fontSize(16);
+  double get fontMD  => fontSize(18);
+  double get fontLG  => fontSize(20);
+  double get fontXL  => fontSize(22);
+  double get fontXXL => fontSize(24);
+  double get fontH4  => fontSize(26);
+  double get fontH3  => fontSize(28);
+  double get fontH2  => fontSize(32);
+  double get fontH1  => fontSize(42);
+  double get fontDisplay => fontSize(44);
 
   // ==========================================
   // PADDING RESPONSIVE
@@ -143,19 +143,19 @@ class Responsive {
   // ==========================================
   double iconSize(double size) {
     if (isMobilePhone) {
-      if (isLandscape) return size * 0.65;
-      if (height <= 600) return size * 0.75;
-      return size * 0.9;
+      if (isLandscape) return size * 0.90;
+      if (height <= 600) return size * 0.85;
+      return size * 0.98;
     }
-    if (isTablet) return size * 0.95;
+    if (isTablet) return size * 0.99;
     return size;
   }
 
-  double get iconXS => iconSize(16);
-  double get iconSM => iconSize(20);
-  double get iconMD => iconSize(24);
-  double get iconLG => iconSize(32);
-  double get iconXL => iconSize(48);
+  double get iconXS => iconSize(18);
+  double get iconSM => iconSize(22);
+  double get iconMD => iconSize(26);
+  double get iconLG => iconSize(34);
+  double get iconXL => iconSize(50);
 
   // ==========================================
   // BORDER RADIUS RESPONSIVE
@@ -252,8 +252,8 @@ class Responsive {
   int get statsColumns {
     if (isMobilePhone) return 2;
     if (isTablet) {
-      if (isLandscape) return 4;
-      return 2;
+      if (isLandscape) return 3;
+      return 3;
     }
     return 4;
   }
@@ -349,8 +349,8 @@ class Responsive {
   // ==========================================
   double get statValueSize {
     if (isMobilePhone) return 22;
-    if (isTablet) return 26;
-    return 28;
+    if (isTablet) return 24;
+    return 25;
   }
 
   double get statIconBoxSize {
@@ -387,27 +387,27 @@ class Responsive {
   // QUIZ CARD RESPONSIVE
   // ==========================================
   double get quizCardIconSize {
-    if (isMobilePhone) return 40;
-    if (isTablet) return 44;
-    return 48;
+    if (isMobilePhone) return 44;
+    if (isTablet) return 48;
+    return 52;
   }
 
   double get quizCardTitleSize {
-    if (isMobilePhone) return 14;
-    if (isTablet) return 14;
-    return 15;
+    if (isMobilePhone) return 16;
+    if (isTablet) return 18;
+    return 19;
   }
 
   double get quizIdFontSize {
-    if (isMobilePhone) return 10;
-    if (isTablet) return 11;
-    return 12;
+    if (isMobilePhone) return 12;
+    if (isTablet) return 14;
+    return 16;
   }
 
   double get tagFontSize {
-    if (isMobilePhone) return 9;
-    if (isTablet) return 10;
-    return 10;
+    if (isMobilePhone) return 11;
+    if (isTablet) return 12;
+    return 12;
   }
 
   // ==========================================
@@ -511,4 +511,15 @@ class Responsive {
 
   EdgeInsets get cardPaddingAll =>
       EdgeInsets.all(cardPadding);
+
+  int _getGridColumns(Responsive r) {
+    if (r.isExtraLarge) return 4;      // ≥ 1920px
+    if (r.isLargeScreen) return 3;     // ≥ 1600px
+    if (r.isDesktop) return 3;         // ≥ 1200px
+    if (r.isTablet) return 2;          // ≥ 600px
+    return 1;                          // < 600px
+  }
+
+  // Pour les grilles : on utilise la largeur réelle, pas shortestSide
+  bool get shouldUseGrid => width >= 600;
 }

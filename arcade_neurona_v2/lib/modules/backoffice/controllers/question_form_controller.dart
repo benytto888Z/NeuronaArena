@@ -1,19 +1,28 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../shared/services/api_service.dart';
 import '../../../shared/models/question_model.dart';
 import '../../../shared/models/answer_model.dart';
+import '../../../core/services/media_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../core/utils/helpers.dart';
 
 class QuestionFormController extends GetxController {
   final ApiService _api = Get.find();
+  final MediaService _media = Get.find();
+  final StorageService _storage = Get.find();
+
   final String quizId = Get.arguments['quiz_id'];
   final QuestionModel? existingQuestion = Get.arguments['question'];
   final int? preSelectedRound = Get.arguments['round_number'];
 
   final isEditing = false.obs;
   final isLoading = false.obs;
+  final isUploadingMedia = false.obs;
 
   final formKey = GlobalKey<FormState>();
   final roundNumber = 1.obs;
@@ -25,7 +34,9 @@ class QuestionFormController extends GetxController {
   final explanationController = TextEditingController();
 
   final answers = <AnswerModel>[].obs;
-  final mediaFile = Rxn<XFile>();
+  final pickedMediaFile = Rxn<XFile>();
+  final previewBytes = Rxn<Uint8List>(); // Pour Web
+  final previewFilePath = Rxn<String>(); // Pour mobile
 
   @override
   void onInit() {
@@ -88,20 +99,84 @@ class QuestionFormController extends GetxController {
     answers.refresh();
   }
 
-  Future<void> pickMediaFile() async {
+  Future<void> pickMedia() async {
     final picker = ImagePicker();
     XFile? file;
     if (mediaType.value == 'image') {
       file = await picker.pickImage(source: ImageSource.gallery);
     } else if (mediaType.value == 'audio') {
       file = await picker.pickMedia();
-    } else {
-      return;
     }
     if (file != null) {
-      mediaFile.value = file;
-      Helpers.showInfo('Fichier sélectionné: ${file.name}');
+      pickedMediaFile.value = file;
+
+      // Preview : pour mobile, on stocke le chemin, pour Web on lit les bytes
+      if (kIsWeb) {
+        final bytes = await file.readAsBytes();
+        previewBytes.value = bytes;
+      } else {
+        previewFilePath.value = file.path;
+      }
     }
+  }
+
+  Future<String?> uploadMedia() async {
+    if (pickedMediaFile.value == null) return null;
+    isUploadingMedia.value = true;
+    try {
+      final file = pickedMediaFile.value!;
+      Map<String, dynamic> result;
+
+      if (mediaType.value == 'image') {
+        if (kIsWeb) {
+          // Web : envoyer bytes
+          final bytes = await file.readAsBytes();
+          result = await _media.uploadImageFromBytes(
+            bytes: bytes,
+            fileName: file.name,
+            questionId: existingQuestion?.id,
+          );
+        } else {
+          // Mobile / Desktop : utiliser le chemin
+          result = await _media.uploadImageFromFile(
+            filePath: file.path,
+            questionId: existingQuestion?.id,
+          );
+        }
+      } else {
+        if (kIsWeb) {
+          final bytes = await file.readAsBytes();
+          result = await _media.uploadAudioFromBytes(
+            bytes: bytes,
+            fileName: file.name,
+            questionId: existingQuestion?.id,
+          );
+        } else {
+          result = await _media.uploadAudioFromFile(
+            filePath: file.path,
+            questionId: existingQuestion?.id,
+          );
+        }
+      }
+      return result['url'];
+    } catch (e) {
+      Helpers.showError('Erreur upload média: ${e.toString()}');
+      return null;
+    } finally {
+      isUploadingMedia.value = false;
+    }
+  }
+
+  Future<void> deleteMedia() async {
+    if (existingQuestion != null && existingQuestion!.id != 0) {
+      try {
+        await _media.deleteMedia(existingQuestion!.id);
+      } catch (e) {}
+    }
+    mediaUrl.value = '';
+    pickedMediaFile.value = null;
+    previewBytes.value = null;
+    previewFilePath.value = null;
   }
 
   Future<void> saveQuestion() async {
@@ -118,15 +193,10 @@ class QuestionFormController extends GetxController {
     isLoading.value = true;
     try {
       String? uploadedUrl;
-      if (mediaFile.value != null) {
-        if (mediaType.value == 'image') {
-          final resp = await _api.uploadImage(null, mediaFile.value!.path);
-          uploadedUrl = resp['data']['url'];
-        } else if (mediaType.value == 'audio') {
-          final resp = await _api.uploadAudio(null, mediaFile.value!.path);
-          uploadedUrl = resp['data']['url'];
-        }
-        mediaUrl.value = uploadedUrl ?? '';
+      if (pickedMediaFile.value != null) {
+        uploadedUrl = await uploadMedia();
+        if (uploadedUrl == null) throw Exception('Upload échoué');
+        mediaUrl.value = uploadedUrl;
       }
 
       final questionData = {
@@ -153,7 +223,7 @@ class QuestionFormController extends GetxController {
       Helpers.showSuccess(isEditing.value ? 'Question modifiée' : 'Question ajoutée');
       Get.back(result: true);
     } catch (e) {
-      Helpers.showError('Erreur: $e');
+      Helpers.showError('Erreur: ${e.toString()}');
     } finally {
       isLoading.value = false;
     }

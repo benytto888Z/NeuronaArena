@@ -26,6 +26,7 @@ class AppColors {
   // GAME - Rouge / Vert
   // ==========================================
   static const Color correct = Color(0xFF22C55E);
+  static const Color correctv2 = Color(0xFF215233);
   static const Color wrong = Color(0xFFEF4444);
   static const Color buzzer = Color(0xFFF97316);
   static const Color timer = Color(0xFF06B6D4);
@@ -50,8 +51,8 @@ class AppColors {
   // BACKGROUND
   // ==========================================
   static const Color backgroundLight = Color(0xFFF8FAFC);
-  static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color cardLight = Color(0xFFFFFFFF);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
 
   static const Color backgroundDark = Color(0xFF0F172A);
   static const Color surfaceDark = Color(0xFF1E293B);

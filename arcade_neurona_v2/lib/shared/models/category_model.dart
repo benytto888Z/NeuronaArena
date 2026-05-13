@@ -24,6 +24,14 @@ class CategoryModel {
   });
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
+    // L'API retourne "sub_categories", pas "children"
+    List<SubCategoryModel> subCategories = [];
+    if (json['sub_categories'] != null && json['sub_categories'] is List) {
+      subCategories = (json['sub_categories'] as List)
+          .map((c) => SubCategoryModel.fromJson(c))
+          .toList();
+    }
+
     return CategoryModel(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
@@ -33,9 +41,7 @@ class CategoryModel {
       color: json['color'],
       isActive: json['is_active'] ?? true,
       sortOrder: json['sort_order'] ?? 0,
-      children: (json['children'] as List? ?? [])
-          .map((c) => SubCategoryModel.fromJson(c))
-          .toList(),
+      children: subCategories,   // On utilise le champ "children" en interne
       quizCount: json['quiz_count'] ?? 0,
     );
   }

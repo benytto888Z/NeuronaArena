@@ -60,21 +60,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: IntrinsicHeight(
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.all(isLandscape ? Dimens.twentyW : Dimens.twentyFour),
+                        padding: EdgeInsets.all(isLandscape ? Dimens.twentyW : Dimens.twentyFourW),
                         child: Card(
                           elevation: 8,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(Dimens.twenty),
                           ),
                           child: Padding(
-                            padding: EdgeInsets.all(isLandscape ? Dimens.sixTeen : Dimens.twentyFour),
+                            padding: EdgeInsets.all(isLandscape ? Dimens.sixTeen : Dimens.twentyFourW),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 // Logo (plus petit en paysage)
                                 Container(
-                                  width: isLandscape ? Dimens.sixty : Dimens.eighty,
-                                  height: isLandscape ? Dimens.sixty : Dimens.eighty,
+                                  width: isLandscape ? Dimens.thirtyH*2.2 : Dimens.eightH * 10.2,
+                                  height: isLandscape ? Dimens.thirtyH*2.2  : Dimens.eightH * 10.2,
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
                                       colors: [Color(0xFF00D2FF), Color(0xFF7C3AED)],
@@ -188,9 +188,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      'Pas encore de compte ?',
+                                      'Pas de compte ?',
                                       style: AppStyles.style14NormalGrey.copyWith(
-                                        fontSize: isLandscape ? 12.sp : 14.sp,
+                                        fontSize: isLandscape ? Dimens.fourTeenH*1.2 : Dimens.twelveH*1.2,
                                       ),
                                     ),
                                     TextButton(
@@ -198,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: Text(
                                         'Créer un compte',
                                         style: TextStyle(
-                                          fontSize: isLandscape ? 12.sp : 14.sp,
+                                          fontSize: isLandscape ? Dimens.fourTeenH*1.1 : Dimens.twelveH*1.1,
                                         ),
                                       ),
                                     ),

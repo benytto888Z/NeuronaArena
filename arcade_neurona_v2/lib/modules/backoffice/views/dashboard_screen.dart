@@ -1,15 +1,13 @@
-import 'package:arcade_neurona_v2/core/constants/app_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../routes/app_pages.dart';
-import '../../../shared/models/quiz_model.dart';
 import '../controllers/dashboard_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../../../core/values/color_values.dart';
-import '../../../core/styles/app_styles.dart';
-import '../../../core/utils/dimens.dart';
-
+import '../../../core/utils/responsive.dart';
+import '../../../shared/models/quiz_model.dart';
+import '../../../shared/widgets/layout/main_layout.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -18,205 +16,91 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final authController = Get.find<AuthController>();
     final controller = Get.find<DashboardController>();
+    final r = Responsive(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => Get.toNamed(AppRoutes.BACKOFFICE_SETTINGS),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => authController.logout(),
-          ),
-        ],
-      ),
-      drawer: _buildDrawer(),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isLandscape = constraints.maxWidth > constraints.maxHeight;
-          final isWeb = constraints.maxWidth > 800;
-
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(Dimens.twenty),
+    return MainLayout(
+      title: 'dashboard'.tr,
+      actions: [
+        IconButton(
+          icon: Icon(Icons.settings, size: r.iconMD),
+          onPressed: () => Get.toNamed(AppRoutes.BACKOFFICE_SETTINGS),
+        ),
+        IconButton(
+          icon: Icon(Icons.logout, size: r.iconMD),
+          onPressed: () => authController.logout(),
+        ),
+      ],
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return Center(child: CircularProgressIndicator());
+        }
+        return SingleChildScrollView(
+          padding: r.pagePaddingAll,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: r.maxContentWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Message de bienvenue
-                _buildWelcomeBanner(controller, isLandscape),
-                SizedBox(height: Dimens.twentyFour),
-
-                // Statistiques
-                Text(
-                  'Statistiques',
-                  style: AppStyles.style20Bold,
-                ),
-                SizedBox(height: Dimens.sixTeen),
-
-                // Grille de statistiques responsive
-                Obx(() {
-                  return Wrap(
-                    spacing: Dimens.twelve,
-                    runSpacing: Dimens.twelve,
-                    children: [
-                      _StatCard(
-                        title: 'Total Quiz',
-                        value: controller.totalQuizzes.value.toString(),
-                        icon: Icons.quiz,
-                        color: ColorValues.gamePrimary,
-                      ),
-                      _StatCard(
-                        title: 'Publiés',
-                        value: controller.publishedQuizzes.value.toString(),
-                        icon: Icons.public,
-                        color: Colors.green,
-                      ),
-                      _StatCard(
-                        title: 'Brouillons',
-                        value: controller.draftQuizzes.value.toString(),
-                        icon: Icons.edit_note,
-                        color: Colors.orange,
-                      ),
-                      _StatCard(
-                        title: 'Parties jouées',
-                        value: controller.totalPlays.value.toString(),
-                        icon: Icons.people,
-                        color: ColorValues.gameSecondary,
-                      ),
-                      if (isWeb || isLandscape)
-                        _StatCard(
-                          title: 'Quiz publics',
-                          value: controller.publicQuizzes.value.toString(),
-                          icon: Icons.public,
-                          color: ColorValues.gameTimer,
-                        ),
-                    ],
-                  );
-                }),
-                SizedBox(height: Dimens.twentyFour),
-
-                // Actions rapides
-                Text(
-                  'Actions rapides',
-                  style: AppStyles.style20Bold,
-                ),
-                SizedBox(height: Dimens.sixTeen),
-
-                Wrap(
-                  spacing: Dimens.sixTeen,
-                  runSpacing: Dimens.sixTeen,
-                  children: [
-                    _ActionCard(
-                      title: 'Nouveau Quiz',
-                      icon: Icons.add_circle_outline,
-                      color: ColorValues.gamePrimary,
-                      onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_FORM),
-                    ),
-                    _ActionCard(
-                      title: 'Bibliothèque',
-                      icon: Icons.library_books,
-                      color: ColorValues.gameSecondary,
-                      onTap: () => Get.toNamed('/library'),
-                    ),
-                    _ActionCard(
-                      title: 'neurobot_ai'.tr,
-                      icon: AppIcons.neuroBot,
-                      color: ColorValues.gameTimer,
-                      onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_DEEPSEEK),
-                    ),
-                  ],
-                ),
-                SizedBox(height: Dimens.twentyFour),
-
-                // Derniers quiz
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Derniers quiz',
-                      style: AppStyles.style20Bold,
-                    ),
-                    TextButton(
-                      onPressed: () =>
-                          Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_LIST),
-                      child: const Text('Voir tout'),
-                    ),
-                  ],
-                ),
-                SizedBox(height: Dimens.sixTeen),
-
-                Obx(() {
-                  if (controller.recentQuizzes.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(Dimens.thirtyTwo),
-                        child: Text(
-                          'Aucun quiz pour le moment',
-                          style: AppStyles.style16NormalGrey,
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: controller.recentQuizzes.length,
-                    itemBuilder: (context, index) {
-                      final quiz = controller.recentQuizzes[index];
-                      return _QuizListItem(quiz: quiz);
-                    },
-                  );
-                }),
+                _buildWelcomeBanner(r, controller),
+                SizedBox(height: r.spaceLG),
+                Text('statistics'.tr,
+                    style: TextStyle(fontSize: r.fontH4, fontWeight: FontWeight.bold)),
+                SizedBox(height: r.spaceMD),
+                _buildStatsGrid(r, controller),
+                SizedBox(height: r.spaceLG),
+                Text('quick_actions'.tr,
+                    style: TextStyle(fontSize: r.fontH4, fontWeight: FontWeight.bold)),
+                SizedBox(height: r.spaceMD),
+                _buildQuickActions(r),
+                SizedBox(height: r.spaceLG),
+                _buildRecentQuizzesSection(r, controller),
               ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
     );
   }
 
-  Widget _buildWelcomeBanner(DashboardController controller, bool isLandscape) {
+  Widget _buildWelcomeBanner(Responsive r, DashboardController controller) {
     return Container(
-      padding: EdgeInsets.all(Dimens.sixTeen),
+      padding: r.cardPaddingAll,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF00D2FF), Color(0xFF7C3AED)],
-        ),
-        borderRadius: BorderRadius.circular(Dimens.sixTeen),
+        gradient: const LinearGradient(colors: [Color(0xFF25603D), Color(0xFF4FD22B)]),
+        borderRadius: BorderRadius.circular(r.radiusXL),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            radius: isLandscape ? 24.r : 28.r,
+            radius: r.scale(32),
             backgroundColor: Colors.white,
             child: Text(
               controller.userName.value.isNotEmpty
                   ? controller.userName.value[0].toUpperCase()
                   : 'U',
-              style: AppStyles.style20Bold.copyWith(
-                color: ColorValues.gamePrimary,
-              ),
+              style: TextStyle(
+                  fontSize: r.fontH4,
+                  fontWeight: FontWeight.bold,
+                  color: ColorValues.gamePrimary),
             ),
           ),
-          SizedBox(width: Dimens.sixTeen),
+          SizedBox(width: r.spaceMD),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Bonjour, ${controller.userName.value}!',
-                  style: AppStyles.style20Bold.copyWith(
-                    color: Colors.white,
-                  ),
+                  'welcome'.trParams({'name': controller.userName.value}),
+                  style: TextStyle(
+                      fontSize: r.fontH4,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white),
                 ),
                 Text(
                   controller.isSuperAdmin.value
-                      ? 'Super Administrateur'
-                      : 'Créateur de quiz',
-                  style: AppStyles.style14NormalWhite,
+                      ? 'super_admin'.tr
+                      : 'quiz_creator'.tr,
+                  style: TextStyle(fontSize: r.fontSM, color: Colors.white70),
                 ),
               ],
             ),
@@ -226,135 +110,185 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDrawer() {
-    return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          DrawerHeader(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF00D2FF), Color(0xFF7C3AED)],
-              ),
-            ),
+  Widget _buildStatsGrid(Responsive r, DashboardController controller) {
+    final items = [
+      {
+        'title': 'total_quizzes'.tr,
+        'value': controller.totalQuizzes.value.toString(),
+        'icon': Icons.quiz,
+        'color': ColorValues.gamePrimary
+      },
+      {
+        'title': 'published'.tr,
+        'value': controller.publishedQuizzes.value.toString(),
+        'icon': Icons.public,
+        'color': Colors.green
+      },
+      {
+        'title': 'drafts'.tr,
+        'value': controller.draftQuizzes.value.toString(),
+        'icon': Icons.edit_note,
+        'color': Colors.orange
+      },
+      {
+        'title': 'total_plays'.tr,
+        'value': controller.totalPlays.value.toString(),
+        'icon': Icons.people,
+        'color': ColorValues.gameSecondary
+      },
+      if (!r.isMobilePhone || r.width >= 600)
+        {
+          'title': 'public_quizzes'.tr,
+          'value': controller.publicQuizzes.value.toString(),
+          'icon': Icons.public,
+          'color': ColorValues.gameTimer
+        },
+    ];
+
+    int columns;
+    if (r.isLandscape && r.isMobilePhone) {
+      columns = 3;
+    } else if (r.isTablet) {
+      columns = r.isLandscape ? 4 : 2;
+    } else if (r.isDesktop) {
+      columns = 4;
+    } else {
+      columns = r.statsColumns;
+    }
+
+    final double aspectRatio = r.isLandscape && r.isMobilePhone ? 1.5 : 1.2;
+
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: columns,
+      mainAxisSpacing: r.gridSpacing,
+      crossAxisSpacing: r.gridSpacing,
+      childAspectRatio: aspectRatio,
+      children: items.map((item) {
+        return Card(
+          elevation: 2,
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radiusMD)),
+          child: Padding(
+            padding: r.cardPaddingAll,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.quiz, size: 48, color: Colors.white),
-                SizedBox(height: Dimens.eight),
+                Icon(item['icon'] as IconData,
+                    size: r.iconLG * 1.2, color: item['color'] as Color),
+                SizedBox(height: r.spaceSM),
                 Text(
-                  'Neurona Arena',
-                  style: AppStyles.style20Bold.copyWith(color: Colors.white),
+                  item['value'] as String,
+                  style: TextStyle(
+                      fontSize: r.fontSize(r.isLandscape ? 36 : 24),
+                      fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Backoffice',
-                  style: AppStyles.style14NormalWhite,
+                  item['title'] as String,
+                  style: TextStyle(fontSize: r.fontSM * 1.1),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.dashboard),
-            title: const Text('Dashboard'),
-            selected: true,
-            onTap: () => Get.back(),
-          ),
-          ListTile(
-            leading: const Icon(Icons.quiz),
-            title: const Text('Mes quiz'),
-            onTap: () {
-              Get.back();
-              Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_LIST);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.category),
-            title: const Text('Catégories'),
-            onTap: () {
-              Get.back();
-              Get.toNamed(AppRoutes.BACKOFFICE_CATEGORIES);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: const Text('Partages'),
-            onTap: () {
-              Get.back();
-              Get.toNamed(AppRoutes.BACKOFFICE_SHARES);
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.settings),
-            title: const Text('Paramètres'),
-            onTap: () {
-              Get.back();
-              Get.toNamed(AppRoutes.BACKOFFICE_SETTINGS);
-            },
-          ),
-        ],
-      ),
+        );
+      }).toList(),
     );
   }
-}
 
-// ==========================================
-// WIDGETS PERSONNALISÉS CORRIGÉS
-// ==========================================
-
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Utiliser ConstrainedBox avec une largeur minimale et maximale
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: 120.w,
-        maxWidth: 160.w,
-        minHeight: 100.h,
-      ),
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Dimens.sixTeen),
+  Widget _buildQuickActions(Responsive r) {
+    return Wrap(
+      spacing: r.gridSpacing,
+      runSpacing: r.gridSpacing,
+      children: [
+        _ActionCard(
+          title: 'new_quiz'.tr,
+          icon: Icons.add_circle_outline,
+          color: ColorValues.gamePrimary,
+          onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_FORM),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(Dimens.twelve),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min, // Important pour éviter overflow
-            children: [
-              Icon(icon, size: Dimens.thirtyTwo, color: color),
-              SizedBox(height: Dimens.eight),
-              Text(
-                value,
-                style: AppStyles.style24Bold.copyWith(fontSize: 24.sp),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: Dimens.four),
-              Text(
-                title,
-                style: AppStyles.style14NormalGrey.copyWith(fontSize: 12.sp),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+        _ActionCard(
+          title: 'library'.tr,
+          icon: Icons.library_books,
+          color: ColorValues.gameSecondary,
+          onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_LIBRARY),
+        ),
+        if (Get.find<StorageService>().canUseNeuroBot)
+          _ActionCard(
+            title: 'neurobot_ai'.tr,
+            icon: Icons.auto_awesome,
+            color: ColorValues.gameTimer,
+            onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_NEUROBOT),
           ),
+      ],
+    );
+  }
+
+  Widget _buildRecentQuizzesSection(Responsive r, DashboardController controller) {
+    if (controller.recentQuizzes.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('recent_quizzes'.tr,
+              style: TextStyle(fontSize: r.fontH4, fontWeight: FontWeight.bold)),
+          SizedBox(height: r.spaceMD),
+          Center(
+            child: Padding(
+              padding: r.pagePaddingAll,
+              child: Text(
+                'no_quizzes'.tr,
+                style: TextStyle(fontSize: r.fontMD, color: Colors.grey),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final columns = (r.isExtraLarge)
+        ? 4
+        : (r.isLargeScreen || r.isDesktop)
+        ? 3
+        : (r.isTablet)
+        ? 2
+        : 1;
+    final cardWidth = columns == 1
+        ? double.infinity
+        : r.scale(columns == 2 ? 300 : (columns == 3 ? 280 : 250));
+    final height = r.scale(180);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('recent_quizzes'.tr,
+                style: TextStyle(fontSize: r.fontH4, fontWeight: FontWeight.bold)),
+            TextButton(
+              onPressed: () => Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_LIST),
+              child: Text('view_all'.tr,
+                  style: TextStyle(
+                      fontSize: r.fontSM,
+                      color: Colors.blue,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
         ),
-      ),
+        SizedBox(height: r.spaceMD),
+        Wrap(
+          spacing: r.gridSpacing,
+          runSpacing: r.gridSpacing,
+          children: controller.recentQuizzes.map((quiz) {
+            return SizedBox(
+              width: cardWidth,
+              height: height,
+              child: _RecentQuizCard(quiz: quiz),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 }
@@ -374,35 +308,26 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: 100.w,
-        maxWidth: 140.w,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Dimens.sixTeen),
-        child: Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Dimens.sixTeen),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(Dimens.sixTeen),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: Dimens.thirtyTwo, color: color),
-                SizedBox(height: Dimens.twelve),
-                Text(
-                  title,
-                  style: AppStyles.style14Bold,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+    final r = Responsive(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(r.radiusMD),
+      child: Card(
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(r.radiusMD)),
+        child: SizedBox(
+          width: r.scale(120),
+          height: r.scale(100),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: r.iconLG, color: color),
+              SizedBox(height: r.spaceSM),
+              Text(title,
+                  style: TextStyle(fontSize: r.fontSM, fontWeight: FontWeight.w500),
+                  textAlign: TextAlign.center),
+            ],
           ),
         ),
       ),
@@ -410,64 +335,77 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
-class _QuizListItem extends StatelessWidget {
+class _RecentQuizCard extends StatelessWidget {
   final QuizModel quiz;
 
-  const _QuizListItem({required this.quiz});
+  const _RecentQuizCard({required this.quiz});
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
     return Card(
-      margin: EdgeInsets.only(bottom: Dimens.twelve),
-      child: ListTile(
-        leading: Container(
-          width: Dimens.fifty,
-          height: Dimens.fifty,
-          decoration: BoxDecoration(
-            color: quiz.status == 'published'
-                ? Colors.green.withOpacity(0.1)
-                : Colors.orange.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(Dimens.twelve),
-          ),
-          child: Icon(
-            Icons.quiz,
-            color: quiz.status == 'published' ? Colors.green : Colors.orange,
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(r.radiusMD)),
+      child: InkWell(
+        onTap: () => Get.toNamed(AppRoutes.BACKOFFICE_QUIZ_EDIT,
+            arguments: {'quiz_id': quiz.quizId}),
+        borderRadius: BorderRadius.circular(r.radiusMD),
+        child: Padding(
+          padding: r.cardPaddingAll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: r.iconLG,
+                    height: r.iconLG,
+                    decoration: BoxDecoration(
+                      color: quiz.statusColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(r.radiusMD),
+                    ),
+                    child: Icon(Icons.quiz,
+                        color: quiz.statusColor, size: r.iconMD),
+                  ),
+                  SizedBox(width: r.spaceSM),
+                  Expanded(
+                    child: Text(
+                      quiz.title,
+                      style: TextStyle(
+                          fontSize: r.fontSM, fontWeight: FontWeight.bold),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: r.spaceSM),
+              Text(
+                '${quiz.questionsCount} ${'questions'.tr} • ${quiz.playCount} ${'games'.tr}',
+                style: TextStyle(fontSize: r.fontSM, color: Colors.grey[900]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const Spacer(),
+              Container(
+                padding: EdgeInsets.symmetric(
+                    horizontal: r.paddingMD, vertical: r.paddingSM),
+                decoration: BoxDecoration(
+                  color: quiz.statusColor.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(r.radiusSM),
+                ),
+                child: Text(
+                  quiz.statusLabel.tr,
+                  style: TextStyle(
+                      fontSize: r.fontXS,
+                      fontWeight: FontWeight.w700,
+                      color: quiz.statusColor),
+                ),
+              ),
+            ],
           ),
         ),
-        title: Text(
-          quiz.title,
-          style: AppStyles.style16Bold,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          '${quiz.questionsCount} questions • ${quiz.playCount} parties • ${quiz
-              .statusLabel}',
-          style: AppStyles.style12NormalGrey,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Container(
-          padding: EdgeInsets.symmetric(
-              horizontal: Dimens.eight, vertical: Dimens.four),
-          decoration: BoxDecoration(
-            color: quiz.statusColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(Dimens.twenty),
-          ),
-          child: Text(
-            quiz.statusLabel,
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: quiz.statusColor,
-            ),
-          ),
-        ),
-        onTap: () {
-          Get.toNamed(
-            AppRoutes.BACKOFFICE_QUIZ_EDIT,
-            arguments: {'quiz_id': quiz.quizId},
-          );
-        },
       ),
     );
   }

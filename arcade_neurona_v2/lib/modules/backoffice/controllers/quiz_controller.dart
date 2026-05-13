@@ -13,6 +13,7 @@ class QuizController extends GetxController {
   final hasMore = true.obs;
   var currentPage = 1.obs;
   var totalItems = 0.obs;
+  final scrollController = ScrollController();
 
   // Filtres
   final selectedStatus = Rx<String?>(null);
@@ -88,8 +89,10 @@ class QuizController extends GetxController {
   Future<void> publishQuiz(QuizModel quiz) async {
     try {
       await _apiService.publishQuiz(quiz.quizId);
-      quiz.status = 'published';
-      quizzes.refresh();
+      final index = quizzes.indexWhere((q) => q.quizId == quiz.quizId);
+      if (index != -1) {
+        quizzes[index] = quiz.copyWith(status: 'published');
+      }
       Helpers.showSuccess('Quiz publié ! Code: ${quiz.quizId}');
     } catch (e) {
       Helpers.showError('Impossible de publier le quiz');
@@ -110,9 +113,12 @@ class QuizController extends GetxController {
   Future<void> toggleVisibility(QuizModel quiz) async {
     try {
       await _apiService.toggleVisibility(quiz.quizId);
-      quiz.isPublic = !quiz.isPublic;
+      final index = quizzes.indexWhere((q) => q.quizId == quiz.quizId);
+      if (index != -1) {
+        quizzes[index] = quiz.copyWith(isPublic: !quiz.isPublic);
+      }
       quizzes.refresh();
-      Helpers.showSuccess(quiz.isPublic ? 'Quiz public' : 'Quiz privé');
+      Helpers.showSuccess(quiz.isPublic ? 'Quiz privé' : 'Quiz public');
     } catch (e) {
       Helpers.showError('Impossible de modifier la visibilité');
     }
@@ -140,6 +146,14 @@ class QuizController extends GetxController {
     isRefreshing.value = true;
     await loadQuizzes(refresh: true);
     isRefreshing.value = false;
+  }
+
+  Future<void> exportQuiz(QuizModel quiz) async {
+    try {
+      await _apiService.downloadQuizAsJson(quiz.quizId, quiz.title);
+    } catch (e) {
+      Helpers.showError('Export échoué');
+    }
   }
 
   void loadMore() {

@@ -60,7 +60,7 @@ class _SplashScreenState extends State<SplashScreen> {
             width: double.infinity,
             height: double.infinity,
              child:Lottie.asset(
-              'assets/lottie/splash1.json',
+              'assets/lottie/botneurona1.json',
               /*width: double.infinity,
               height: double.infinity,*/
               fit: BoxFit.contain,
@@ -107,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Text(
                   'NEURONA ARENA',
                   style: TextStyle(
-                    fontSize: 42.sp,
+                    fontSize: Dimens.twentyFirstH * 2,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                     letterSpacing: 3,

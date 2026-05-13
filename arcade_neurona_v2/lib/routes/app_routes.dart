@@ -73,14 +73,21 @@ abstract class AppRoutes {
   static const GAME_VICTORY = '/game/victory';
   static const GAME_TOP5 = '/game/top5';
 
+
+  // Bridge
+  static const BRIDGE_TO_BACKOFFICE = '/bridge/to-backoffice';
+
   // ==========================================
   // BRIDGE (switch between modules)
   // ==========================================
   static const BRIDGE_TO_GAME = '/bridge/to-game';
-  static const BRIDGE_TO_BACKOFFICE = '/bridge/to-backoffice';
+
 
   static const BACKOFFICE_NEUROBOT = '/backoffice/neurobot';
   static const BACKOFFICE_QUESTION_LIST = '/backoffice/question/list';
 
+
+  static const BACKOFFICE_USERS = '/backoffice/users';
+  static const BACKOFFICE_CATEGORY_MANAGEMENT = '/backoffice/categories';
 
 }

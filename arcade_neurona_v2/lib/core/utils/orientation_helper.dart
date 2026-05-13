@@ -37,4 +37,6 @@ class OrientationHelper {
       SystemUiMode.edgeToEdge,
     );
   }
+
+
 }

@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controllers/question_form_controller.dart';
+import '../../../core/utils/responsive.dart';
+import '../../../core/values/color_values.dart';
 import '../../../core/styles/app_styles.dart';
 import '../../../core/utils/dimens.dart';
 import 'answers_editor.dart';
@@ -12,11 +16,16 @@ class QuestionFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(QuestionFormController());
+    final r = Responsive(context);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(controller.isEditing.value ? 'Modifier la question' : 'Nouvelle question'),
         centerTitle: true,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, size: r.iconMD),
+          onPressed: () => Get.back(),
+        ),
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
@@ -25,10 +34,11 @@ class QuestionFormScreen extends StatelessWidget {
         return Form(
           key: controller.formKey,
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(Dimens.sixTeen),
+            padding: r.pagePaddingAll,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Round
                 DropdownButtonFormField<int>(
                   value: controller.roundNumber.value,
                   items: const [
@@ -40,16 +50,18 @@ class QuestionFormScreen extends StatelessWidget {
                   onChanged: (v) => controller.roundNumber.value = v!,
                   decoration: const InputDecoration(labelText: 'Round'),
                 ),
-                SizedBox(height: Dimens.sixTeen),
+                SizedBox(height: r.spaceMD),
 
+                // Texte de la question
                 TextFormField(
                   controller: controller.textController,
                   decoration: const InputDecoration(labelText: 'Question'),
                   maxLines: 3,
                   validator: (v) => v == null || v.isEmpty ? 'Requis' : null,
                 ),
-                SizedBox(height: Dimens.sixTeen),
+                SizedBox(height: r.spaceMD),
 
+                // Type de média + choix fichier
                 Row(
                   children: [
                     Expanded(
@@ -64,24 +76,75 @@ class QuestionFormScreen extends StatelessWidget {
                         decoration: const InputDecoration(labelText: 'Type de média'),
                       ),
                     ),
-                    SizedBox(width: Dimens.sixTeen),
+                    SizedBox(width: r.spaceSM),
                     if (controller.mediaType.value != 'none')
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: controller.pickMediaFile,
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(controller.mediaFile.value == null ? 'Choisir' : 'Remplacer'),
+                          onPressed: controller.pickMedia,
+                          icon: Icon(Icons.upload_file, size: r.iconSM),
+                          label: Text(
+                            controller.pickedMediaFile.value == null ? 'Choisir' : 'Remplacer',
+                            style: TextStyle(fontSize: r.fontSM),
+                          ),
                         ),
                       ),
                   ],
                 ),
-                if (controller.mediaUrl.value.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.only(top: Dimens.eight),
-                    child: Text('Média actuel: ${controller.mediaUrl.value}', style: AppStyles.style12NormalGrey),
-                  ),
-                SizedBox(height: Dimens.sixTeen),
+                SizedBox(height: r.spaceSM),
 
+                // Aperçu média et suppression
+
+                Obx(() {
+                  final hasPreview = (controller.mediaType.value == 'image' &&
+                      (controller.previewBytes.value != null ||
+                          controller.previewFilePath.value != null ||
+                          controller.mediaUrl.value.isNotEmpty)) ||
+                      (controller.mediaType.value == 'audio' &&
+                          (controller.pickedMediaFile.value != null ||
+                              controller.mediaUrl.value.isNotEmpty));
+
+                  if (!hasPreview) return const SizedBox.shrink();
+
+                  if (controller.mediaType.value == 'image') {
+                    Widget imageWidget;
+                    if (controller.previewBytes.value != null) {
+                      // Web : bytes
+                      imageWidget = Image.memory(controller.previewBytes.value!,
+                          height: 150, width: double.infinity, fit: BoxFit.cover);
+                    } else if (controller.previewFilePath.value != null) {
+                      // Mobile : fichier local
+                      imageWidget = Image.file(File(controller.previewFilePath.value!),
+                          height: 150, width: double.infinity, fit: BoxFit.cover);
+                    } else {
+                      // URL déjà uploadée
+                      imageWidget = Image.network(controller.mediaUrl.value,
+                          height: 150, width: double.infinity, fit: BoxFit.cover);
+                    }
+                    return Column(
+                      children: [
+                        imageWidget,
+                        TextButton(
+                          onPressed: controller.deleteMedia,
+                          child: Text('Supprimer ce média', style: TextStyle(color: ColorValues.error)),
+                        ),
+                      ],
+                    );
+                  } else {
+                    // Audio
+                    return Column(
+                      children: [
+                        const Icon(Icons.audio_file, size: 50),
+                        TextButton(
+                          onPressed: controller.deleteMedia,
+                          child: Text('Supprimer ce média', style: TextStyle(color: ColorValues.error)),
+                        ),
+                      ],
+                    );
+                  }
+                }),
+                SizedBox(height: r.spaceMD),
+
+                // Difficulté
                 DropdownButtonFormField<String>(
                   value: controller.difficulty.value,
                   items: const [
@@ -92,8 +155,9 @@ class QuestionFormScreen extends StatelessWidget {
                   onChanged: (v) => controller.difficulty.value = v!,
                   decoration: const InputDecoration(labelText: 'Difficulté'),
                 ),
-                SizedBox(height: Dimens.sixTeen),
+                SizedBox(height: r.spaceMD),
 
+                // Timer
                 TextFormField(
                   controller: controller.timerController,
                   keyboardType: TextInputType.number,
@@ -104,26 +168,31 @@ class QuestionFormScreen extends StatelessWidget {
                     return null;
                   },
                 ),
-                SizedBox(height: Dimens.sixTeen),
+                SizedBox(height: r.spaceMD),
 
+                // Explication
                 TextFormField(
                   controller: controller.explanationController,
                   decoration: const InputDecoration(labelText: 'Explication (optionnelle)'),
                   maxLines: 2,
                 ),
-                SizedBox(height: Dimens.twentyFour),
+                SizedBox(height: r.spaceXL),
 
+                // Réponses
                 const Text('Réponses (A, B, C, D)', style: TextStyle(fontWeight: FontWeight.bold)),
-                SizedBox(height: Dimens.eight),
+                SizedBox(height: r.spaceSM),
                 AnswersEditor(controller: controller),
-                SizedBox(height: Dimens.twentyFour),
+                SizedBox(height: r.spaceXL),
 
+                // Bouton sauvegarder
                 SizedBox(
                   width: double.infinity,
-                  height: Dimens.fifty,
+                  height: r.buttonHeight,
                   child: ElevatedButton(
-                    onPressed: controller.saveQuestion,
-                    child: Text(controller.isEditing.value ? 'Mettre à jour' : 'Créer'),
+                    onPressed: controller.isUploadingMedia.value ? null : controller.saveQuestion,
+                    child: controller.isUploadingMedia.value
+                        ? const Center(child: CircularProgressIndicator())
+                        : Text(controller.isEditing.value ? 'Mettre à jour' : 'Créer'),
                   ),
                 ),
               ],

@@ -19,35 +19,50 @@ class StorageService extends GetxService {
 
   String? get token => _prefs.getString(_tokenKey);
   set token(String? value) {
-    if (value == null) _prefs.remove(_tokenKey);
-    else _prefs.setString(_tokenKey, value);
+    if (value == null)
+      _prefs.remove(_tokenKey);
+    else
+      _prefs.setString(_tokenKey, value);
   }
 
   int? get userId => _prefs.getInt(_userIdKey);
   set userId(int? value) {
-    if (value == null) _prefs.remove(_userIdKey);
-    else _prefs.setInt(_userIdKey, value);
+    if (value == null)
+      _prefs.remove(_userIdKey);
+    else
+      _prefs.setInt(_userIdKey, value);
   }
 
   String? get userName => _prefs.getString(_userNameKey);
   set userName(String? value) {
-    if (value == null) _prefs.remove(_userNameKey);
-    else _prefs.setString(_userNameKey, value);
+    if (value == null)
+      _prefs.remove(_userNameKey);
+    else
+      _prefs.setString(_userNameKey, value);
   }
 
   String? get userEmail => _prefs.getString(_userEmailKey);
   set userEmail(String? value) {
-    if (value == null) _prefs.remove(_userEmailKey);
-    else _prefs.setString(_userEmailKey, value);
+    if (value == null)
+      _prefs.remove(_userEmailKey);
+    else
+      _prefs.setString(_userEmailKey, value);
   }
 
   String? get userRole => _prefs.getString(_userRoleKey);
   set userRole(String? value) {
-    if (value == null) _prefs.remove(_userRoleKey);
-    else _prefs.setString(_userRoleKey, value);
+    if (value == null)
+      _prefs.remove(_userRoleKey);
+    else
+      _prefs.setString(_userRoleKey, value);
   }
 
   bool get isLoggedIn => token != null && token!.isNotEmpty;
+
+  bool get canUseNeuroBot {
+    final role = userRole;
+    return role == 'super_admin' || role == 'professor';
+  }
 
   void clearAuth() {
     _prefs.remove(_tokenKey);
@@ -72,4 +87,11 @@ class StorageService extends GetxService {
 
   bool get isTtsEnabled => _prefs.getBool(_ttsEnabledKey) ?? true;
   set isTtsEnabled(bool value) => _prefs.setBool(_ttsEnabledKey, value);
+  // ==========================================
+  // JEU - THÈME
+  // ==========================================
+  static const String _gameThemeKey = 'game_theme';
+
+  String get gameTheme => _prefs.getString(_gameThemeKey) ?? 'neon';
+  set gameTheme(String value) => _prefs.setString(_gameThemeKey, value);
 }

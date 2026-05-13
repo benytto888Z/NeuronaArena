@@ -24,4 +24,6 @@ class UserModel {
   }
 
   bool get isSuperAdmin => role == 'super_admin';
+  bool get isProfessor => role == 'professor';
+  bool get canUseNeuroBot => isSuperAdmin || isProfessor;
 }

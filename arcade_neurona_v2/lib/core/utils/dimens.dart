@@ -15,7 +15,7 @@ abstract class Dimens {
         return MediaQuery.of(Get.context!).size.height;
       }
     } catch (e) {}
-    return 926.0; // Fallback
+    return 829.0; // Fallback
   }
 
   static double get screenWidth {
@@ -24,7 +24,7 @@ abstract class Dimens {
         return MediaQuery.of(Get.context!).size.width;
       }
     } catch (e) {}
-    return 428.0; // Fallback
+    return 384.0; // Fallback
   }
 
   static double screenWidthXD = 428;

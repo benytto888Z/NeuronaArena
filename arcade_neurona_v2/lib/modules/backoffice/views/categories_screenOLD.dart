@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class CategoriesScreen extends StatelessWidget {
-  const CategoriesScreen({super.key});
+class CategoriesScreenOLD extends StatelessWidget {
+  const CategoriesScreenOLD({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/question_form_controller.dart';
-import '../../../core/styles/app_styles.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../core/utils/dimens.dart';
 
 class AnswersEditor extends StatelessWidget {
@@ -11,11 +11,12 @@ class AnswersEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = Responsive(context);
     return Obx(() {
       return Column(
         children: controller.answers.map((answer) {
           return Padding(
-            padding: EdgeInsets.only(bottom: Dimens.twelve),
+            padding: EdgeInsets.only(bottom: r.spaceSM),
             child: Row(
               children: [
                 Container(
@@ -23,7 +24,7 @@ class AnswersEditor extends StatelessWidget {
                   height: 50,
                   decoration: BoxDecoration(
                     color: answer.isCorrect ? Colors.green.shade100 : Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(Dimens.twelve),
+                    borderRadius: BorderRadius.circular(r.radiusMD),
                   ),
                   child: IconButton(
                     icon: Icon(
@@ -33,7 +34,7 @@ class AnswersEditor extends StatelessWidget {
                     onPressed: () => controller.setCorrectAnswer(answer.letter),
                   ),
                 ),
-                SizedBox(width: Dimens.twelve),
+                SizedBox(width: r.spaceSM),
                 Expanded(
                   child: TextFormField(
                     initialValue: answer.text,

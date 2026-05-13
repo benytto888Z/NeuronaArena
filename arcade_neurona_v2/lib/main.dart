@@ -86,7 +86,7 @@ class NeuronaArenaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
-      designSize: const Size(428, 926),
+      designSize: const Size(384, 829),
       minTextAdapt: true,
       splitScreenMode: true,
       useInheritedMediaQuery: true,

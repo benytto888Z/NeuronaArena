@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../routes/app_pages.dart';
 import '../../../shared/services/api_service.dart';
 import '../../../shared/models/category_model.dart';
 import '../../../shared/models/quiz_model.dart';
@@ -85,7 +86,6 @@ class QuizFormController extends GetxController {
     if (catId != null) {
       isLoadingSubcategories.value = true;
       try {
-        // Charger les sous-catégories via l'API
         subcategories.value = await _api.getSubCategories(catId);
       } catch (e) {
         print('Erreur chargement sous-catégories: $e');
@@ -108,7 +108,6 @@ class QuizFormController extends GetxController {
       selectedCategory.value = quiz.categoryId;
 
       if (quiz.categoryId != null) {
-        // Charger les sous-catégories avant de sélectionner celle du quiz
         await onCategoryChanged(quiz.categoryId);
         selectedSubcategory.value = quiz.subcategoryId;
       }
@@ -148,12 +147,15 @@ class QuizFormController extends GetxController {
     try {
       if (quizId.value.isEmpty) {
         await _api.createQuiz(data);
-        Helpers.showSuccess('Quiz créé');
+        Helpers.showSuccess('Quiz créé avec succès');
       } else {
         await _api.updateQuiz(quizId.value, data);
-        Helpers.showSuccess('Quiz modifié');
+        Helpers.showSuccess('Quiz modifié avec succès');
       }
-      Get.back();
+      // Attendre 2 secondes pour que l'utilisateur voie le message
+      await Future.delayed(const Duration(seconds: 2));
+      // Revenir à la liste des quiz et remplacer toute la pile
+      Get.offAllNamed(AppRoutes.BACKOFFICE_QUIZ_LIST);
     } catch (e) {
       Helpers.showError('Erreur : $e');
     } finally {

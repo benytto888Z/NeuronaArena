@@ -1,3 +1,4 @@
+import 'package:arcade_neurona_v2/core/styles/app_styles.dart';
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
@@ -40,13 +41,15 @@ class AppThemeLight {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
+          // backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.correctv2,
           minimumSize: const Size(120, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: AppTextStyles.buttonMedium,
+          // textStyle: AppTextStyles.buttonMedium,
+          textStyle: AppStyles.style12NormalWhitily,
         ),
       ),
 

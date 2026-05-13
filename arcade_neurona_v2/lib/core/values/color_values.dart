@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
 
 abstract class ColorValues {
   // ==========================================
@@ -85,6 +87,7 @@ abstract class ColorValues {
 
   // Couleurs du jeu (style arcade / télévision)
   static const Color gamePrimary = Color(0xFF00D2FF);     // Bleu électrique
+  static const Color gamePrimEco = Color(0xFF0B4B25);     // Bleu électrique
   static const Color gameSecondary = Color(0xFFFFD700);  // Or
   static const Color gameAccent = Color(0xFF7C3AED);     // Violet
   static const Color gameCorrect = Color(0xFF22C55E);    // Vert succès
@@ -112,4 +115,29 @@ abstract class ColorValues {
   static const List<BoxShadow> glowSecondary = [
     BoxShadow(color: Color(0x66FFD700), blurRadius: 20, spreadRadius: 2),
   ];
+
+  // ==========================================
+  // TEXTES
+  // ==========================================
+  static const Color textPrimary    = Color(0xFF2D3142);
+  static const Color textSecondary  = Color(0xFF9094A6);
+  static const Color textHint       = Color(0xFFBDBDBD);
+  static const Color textLight      = Color(0xFFFFFFFF);
+  static const Color textDark       = Color(0xFF1A1A2E);
+  // ==========================================
+  // STATUS
+  // ==========================================
+  static const Color success        = Color(0xFF2ED573);
+  static const Color successLight   = Color(0xFFE8FFF3);
+  static const Color warning        = Color(0xFFFFBE21);
+  static const Color warningLight   = Color(0xFFFFF8E7);
+  static const Color error          = Color(0xFFFF4757);
+  static const Color errorLight     = Color(0xFFFFEBED);
+  static const Color info           = Color(0xFF1E90FF);
+  static const Color infoLight      = Color(0xFFE8F4FF);
+
+  static Color get buttonPrimary => Get.isDarkMode ? const Color(0xFF2E4144) : const Color(
+      0xFF09350B);
+  static Color get buttonSecondary => Get.isDarkMode ? const Color(0xFF2E4144) : const Color(
+      0xFF0D8012) ;
 }
