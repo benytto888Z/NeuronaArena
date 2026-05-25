@@ -94,13 +94,16 @@ class NeuronaArenaApp extends StatelessWidget {
         return GetMaterialApp(
           title: 'Neurona Arena',
           debugShowCheckedModeBanner: false,
+
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: initialThemeMode,
           translations: LocalizationService(),
           locale: initialLocale,
           fallbackLocale: const Locale('fr', 'FR'),
-          initialRoute: AppRoutes.SPLASH,
+          // initialRoute: AppRoutes.SPLASH,
+          initialRoute: AppRoutes.GAME_HOME,
+          // initialRoute: AppRoutes.TEST,
           getPages: AppPages.pages,
           defaultTransition: Transition.fadeIn,
           initialBinding: BackofficeBinding(),

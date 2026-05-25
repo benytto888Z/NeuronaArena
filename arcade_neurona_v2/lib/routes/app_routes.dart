@@ -5,6 +5,7 @@ abstract class AppRoutes {
   // SPLASH
   // ==========================================
   static const SPLASH = '/splash';
+  static const TEST = '/test';
 
   // ==========================================
   // AUTHENTIFICATION

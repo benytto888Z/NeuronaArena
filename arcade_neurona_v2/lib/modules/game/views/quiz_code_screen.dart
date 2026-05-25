@@ -2,50 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import '../../../core/constants/quiz_themes.dart';
 import '../../../routes/app_pages.dart';
-import '../../../shared/models/quiz_game_model.dart';
 import '../controllers/game_controller.dart';
+import '../controllers/theme_controller.dart';
 import '../../../shared/services/api_service.dart';
+import '../../../shared/models/quiz_game_model.dart';
 import '../../../core/utils/responsive.dart';
-import '../../../core/values/color_values.dart';
-import '../../../core/styles/app_styles.dart';
+import 'widgets/round_theme_widgets.dart';
 
 class QuizCodeScreen extends StatelessWidget {
   QuizCodeScreen({super.key});
 
   final TextEditingController codeController = TextEditingController();
   final RxBool isLoading = false.obs;
-  final RxString errorMessage = RxString('');
-  final RxString cachedQuizTitle = RxString('');
-  final RxBool hasCachedQuiz = RxBool(false);
+  final RxString errorMessage = ''.obs;
+  final RxString cachedQuizTitle = ''.obs;
+  final RxBool hasCachedQuiz = false.obs;
 
   @override
   Widget build(BuildContext context) {
     final gameController = Get.find<GameController>();
+    final themeController = Get.find<ThemeController>();
     final r = Responsive(context);
-    final bool isNeonTheme = gameController.selectedTheme.value == 'neon';
+    final config = themeController.config;
 
-    // Vérifier la présence d'un quiz en cache au démarrage
+    // Vérifier la présence d'un quiz en cache au chargement
     _checkCachedQuiz();
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: isNeonTheme
-              ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)],
-          )
-              : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFF6B35), Color(0xFFF7931E)],
-          ),
-        ),
-        child: SafeArea(
+      backgroundColor: Colors.transparent,
+      body: AnimatedBackground(
+        config: config,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
           child: Column(
             children: [
               _buildHeader(r),
@@ -60,17 +50,17 @@ class QuizCodeScreen extends StatelessWidget {
                         SizedBox(height: r.spaceMD),
                         Text('enter_quiz_code'.tr, style: TextStyle(fontSize: r.fontMD, color: Colors.white70)),
                         SizedBox(height: r.spaceLG),
-                        _buildCodeField(r, isNeonTheme),
-                        SizedBox(height: r.spaceMD),
-                        // Affichage du quiz en cache (si présent)
-                        Obx(() => _buildCachedQuizInfo(r, isNeonTheme)),
+                        _buildCodeField(r, config),
                         if (errorMessage.value.isNotEmpty)
                           Padding(
                             padding: EdgeInsets.only(top: r.paddingSM),
                             child: Text(errorMessage.value, style: TextStyle(color: Colors.redAccent, fontSize: r.fontSM)),
                           ),
+                        SizedBox(height: r.spaceMD),
+                        // Affichage du quiz en cache (si présent)
+                        Obx(() => _buildCachedQuizInfo(r, config, gameController)),
                         SizedBox(height: r.spaceXL),
-                        Obx(() => _buildMainButton(r, isNeonTheme, gameController)),
+                        Obx(() => _buildActionButton(r, config, gameController)),
                       ],
                     ),
                   ),
@@ -83,99 +73,15 @@ class QuizCodeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(Responsive r) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
-    child: Row(
-      children: [
-        IconButton(icon: Icon(Icons.arrow_back, size: r.iconMD, color: Colors.white), onPressed: () => Get.back()),
-        const Spacer(),
-        Text('quiz_code'.tr, style: TextStyle(fontSize: r.fontSize(22), fontWeight: FontWeight.bold, color: Colors.white)),
-        const Spacer(),
-        SizedBox(width: r.iconMD),
-      ],
-    ),
-  );
-
-  Widget _buildCodeField(Responsive r, bool isNeonTheme) => Container(
-    width: r.scale(300),
-    child: TextField(
-      controller: codeController,
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: r.fontSize(24), letterSpacing: 2, fontFamily: 'monospace', color: Colors.white),
-      decoration: InputDecoration(
-        hintText: 'NAXX1234ABCD',
-        hintStyle: TextStyle(color: Colors.white38, fontSize: r.fontSM),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(r.radiusMD), borderSide: BorderSide.none),
-        filled: true,
-        fillColor: isNeonTheme ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.2),
-        contentPadding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
-      ),
-      onChanged: (_) => errorMessage.value = '',
-    ),
-  );
-
-  Widget _buildCachedQuizInfo(Responsive r, bool isNeonTheme) {
-    if (!hasCachedQuiz.value) return const SizedBox.shrink();
-    return Container(
-      padding: EdgeInsets.all(r.paddingMD),
-      decoration: BoxDecoration(
-        color: isNeonTheme ? Colors.white.withOpacity(0.1) : Colors.black.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(r.radiusMD),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.check_circle, color: Colors.green, size: r.iconMD),
-          SizedBox(width: r.spaceSM),
-          Text('cached_quiz_present'.tr, style: TextStyle(color: Colors.white, fontSize: r.fontSM)),
-          SizedBox(width: r.spaceMD),
-          Text(cachedQuizTitle.value, style: TextStyle(color: Colors.white70, fontSize: r.fontSM)),
-          SizedBox(width: r.spaceMD),
-          IconButton(
-            icon: Icon(Icons.delete, color: Colors.red, size: r.iconMD),
-            onPressed: _deleteCachedQuiz,
-            tooltip: 'delete'.tr,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMainButton(Responsive r, bool isNeonTheme, GameController gameController) {
-    final bool isCached = hasCachedQuiz.value;
-    final String buttonText = isCached ? 'next'.tr : 'load'.tr;
-    return SizedBox(
-      width: r.scale(200),
-      height: r.buttonHeight,
-      child: ElevatedButton(
-        onPressed: isLoading.value
-            ? null
-            : isCached
-            ? () => _navigateToNext(gameController)
-            : () => _loadAndStoreQuiz(gameController, r),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: isNeonTheme ? const Color(0xFF00D2FF) : const Color(0xFFFF6B35),
-          foregroundColor: isNeonTheme ? Colors.black87 : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radiusXL)),
-        ),
-        child: isLoading.value
-            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            : Text(buttonText, style: TextStyle(fontSize: r.fontLG, fontWeight: FontWeight.bold, letterSpacing: 2)),
-      ),
-    );
-  }
-
   Future<void> _checkCachedQuiz() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = prefs.getString('cached_quiz_json');
     if (jsonString != null && jsonString.isNotEmpty) {
       try {
-        final Map<String, dynamic> quizJson = jsonDecode(jsonString);
-        cachedQuizTitle.value = quizJson['title'] ?? 'Quiz';
+        final Map<String, dynamic> json = jsonDecode(jsonString);
+        cachedQuizTitle.value = json['title'] ?? 'Quiz';
         hasCachedQuiz.value = true;
       } catch (e) {
-        // Si le JSON est corrompu, on le supprime
-        await prefs.remove('cached_quiz_json');
         hasCachedQuiz.value = false;
       }
     } else {
@@ -192,9 +98,116 @@ class QuizCodeScreen extends StatelessWidget {
     Get.snackbar('info'.tr, 'cached_quiz_deleted'.tr, snackPosition: SnackPosition.BOTTOM);
   }
 
-  void _navigateToNext(GameController gameController) {
-    // Utiliser le quiz en cache (déjà chargé dans gameController ou on le recharge)
-    Get.toNamed(AppRoutes.GAME_ESP32_CONNECTION);
+  Widget _buildHeader(Responsive r) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back, size: r.iconMD, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+          const Spacer(),
+          Text(
+            'quiz_code'.tr,
+            style: TextStyle(fontSize: r.fontSize(22), fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const Spacer(),
+          SizedBox(width: r.iconMD),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCodeField(Responsive r, ThemeConfig config) {
+    return Container(
+      width: r.scale(300),
+      child: TextField(
+        controller: codeController,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: r.fontSize(24), letterSpacing: 2, fontFamily: 'monospace', color: Colors.white),
+        decoration: InputDecoration(
+          hintText: 'NAXX1234ABCD',
+          hintStyle: TextStyle(color: Colors.white38, fontSize: r.fontSM),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(r.radiusMD), borderSide: BorderSide.none),
+          filled: true,
+          fillColor: Colors.white.withOpacity(0.1),
+          contentPadding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
+        ),
+        onChanged: (_) => errorMessage.value = '',
+      ),
+    );
+  }
+
+  Widget _buildCachedQuizInfo(Responsive r, ThemeConfig config, GameController gameController) {
+    if (!hasCachedQuiz.value) return const SizedBox.shrink();
+    return Container(
+      padding: EdgeInsets.all(r.paddingMD),
+      height: 60,
+      decoration: BoxDecoration(
+        color: Colors.black45,
+        borderRadius: BorderRadius.circular(r.radiusMD),
+        border: Border.all(color: config.accentColor, width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text('cached_quiz_label'.tr, style: TextStyle(color: Colors.white70, fontSize: r.fontSM+1.5)),
+              Text(cachedQuizTitle.value, style: TextStyle(color: Colors.white, fontSize: r.fontMD*1.2, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline, color: Colors.redAccent, size: r.iconMD*1.5),
+            onPressed: _deleteCachedQuiz,
+            tooltip: 'delete_cached_quiz'.tr,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton(Responsive r, ThemeConfig config, GameController gameController) {
+    if (hasCachedQuiz.value) {
+      // Bouton "Suivant" pour utiliser le quiz en cache
+      return SizedBox(
+        width: r.scale(200),
+        height: r.buttonHeight,
+        child: ElevatedButton(
+          onPressed: () {
+            Get.offNamed(AppRoutes.GAME_ESP32_CONNECTION);
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: config.accentColor,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radiusXL)),
+          ),
+          child: Text(
+            'next'.tr,
+            style: TextStyle(fontSize: r.fontLG, fontWeight: FontWeight.bold, letterSpacing: 2),
+          ),
+        ),
+      );
+    } else {
+      // Bouton "Charger" normal
+      return SizedBox(
+        width: r.scale(200),
+        height: r.buttonHeight,
+        child: ElevatedButton(
+          onPressed: isLoading.value ? null : () => _loadAndStoreQuiz(gameController, r),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: config.accentColor,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radiusXL)),
+          ),
+          child: isLoading.value
+              ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text('load'.tr, style: TextStyle(fontSize: r.fontLG, fontWeight: FontWeight.bold, letterSpacing: 2)),
+        ),
+      );
+    }
   }
 
   Future<void> _loadAndStoreQuiz(GameController gameController, Responsive r) async {
@@ -220,28 +233,24 @@ class QuizCodeScreen extends StatelessWidget {
       final api = Get.find<ApiService>();
       final response = await api.getQuizForGame(code);
       if (response['success'] == true) {
-        final data = response['data'];
-        final quizJson = data['game'] ?? data;
-        if (quizJson == null) throw Exception('Aucune donnée quiz');
+        final quizJson = response['data']['game'];
+        if (quizJson == null) throw Exception('Aucun objet game trouvé');
 
-        // Stockage
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('cached_quiz_json', jsonEncode(quizJson));
         await prefs.setString('current_quiz_id', code);
 
-        // Mise à jour UI
-        cachedQuizTitle.value = quizJson['title'] ?? 'Quiz';
-        hasCachedQuiz.value = true;
-        errorMessage.value = '';
-
-        // Optionnel : mettre à jour GameController
         gameController.currentQuiz.value = QuizGameModel.fromJson(quizJson);
+
+        // Après téléchargement, on rafraîchit l’affichage du cache
+        await _checkCachedQuiz();
+        Get.snackbar('success'.tr, 'quiz_loaded'.tr, snackPosition: SnackPosition.BOTTOM);
       } else {
         errorMessage.value = response['message'] ?? 'quiz_not_found'.tr;
       }
     } catch (e) {
+      print('Erreur chargement quiz: $e');
       errorMessage.value = 'network_error'.tr;
-      debugPrint('Erreur chargement quiz: $e');
     } finally {
       isLoading.value = false;
     }

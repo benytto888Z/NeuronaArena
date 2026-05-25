@@ -41,8 +41,8 @@ class _SplashScreenState extends State<SplashScreen> {
     // Transition personnalisée avec fade
     Get.to(
           () => nextScreen,
-      transition: Transition.circularReveal,
-      duration: const Duration(milliseconds: 4500),
+      transition: Transition.rightToLeftWithFade,
+      duration: const Duration(milliseconds: 2500),
       curve: Curves.easeInOut,
     );
   }
@@ -106,15 +106,17 @@ class _SplashScreenState extends State<SplashScreen> {
                 },
                 child: Text(
                   'NEURONA ARENA',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: Dimens.twentyFirstH * 2,
                     fontWeight: FontWeight.bold,
+
                     color: Colors.white,
                     letterSpacing: 3,
                     shadows: const [
                       Shadow(
-                        color: Colors.black54,
-                        blurRadius: 8,
+                        color: Colors.black26,
+                        blurRadius: 5,
                         offset: Offset(0, 2),
                       ),
                     ],

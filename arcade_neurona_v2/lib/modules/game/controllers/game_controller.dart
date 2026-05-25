@@ -1,46 +1,65 @@
+import 'dart:convert';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../../../shared/models/player_model.dart';
 import '../../../shared/models/quiz_game_model.dart';
 import '../../../shared/services/api_service.dart';
 import '../../../shared/services/tts_service.dart';
-import '../../../core/services/storage_service.dart';
-import 'package:audioplayers/audioplayers.dart';
-
-
 
 class GameController extends GetxController {
   final ApiService _api = Get.find();
   final TtsService _tts = Get.find();
-  final StorageService _storage = Get.find();
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  final RxInt pendingPlayerId = (-1).obs;
+  final RxInt pendingBonus = 0.obs;
 
   // Paramètres du jeu
   final gameMode = 2.obs; // 1, 2, 3, 4 joueurs
-  final selectedTheme = 'neon'.obs; // 'neon' ou 'cartoon'
   final players = <PlayerModel>[].obs;
   final currentQuiz = Rxn<QuizGameModel>();
-  final AudioPlayer _audioPlayer = AudioPlayer();
 
   // État du jeu
   final isGameStarted = false.obs;
   final currentRound = 1.obs;
   final isLoading = false.obs;
 
-
-
   @override
   void onInit() {
     super.onInit();
-    // Charger le thème sauvegardé
-    selectedTheme.value = _storage.gameTheme;
-
+    _loadCachedQuiz();
   }
 
-  void setTheme(String theme) {
-    selectedTheme.value = theme;
-    _storage.gameTheme = theme;
-
+  void setPendingPlayer(int playerId, int bonus) {
+    pendingPlayerId.value = playerId;
+    pendingBonus.value = bonus;
   }
 
+  void clearPendingPlayer() {
+    pendingPlayerId.value = -1;
+    pendingBonus.value = 0;
+  }
+
+  bool isPlayerPending(int playerId) {
+    return pendingPlayerId.value == playerId;
+  }
+
+  Future<void> _loadCachedQuiz() async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonString = prefs.getString('cached_quiz_json');
+    if (jsonString != null && jsonString.isNotEmpty) {
+      try {
+        final Map<String, dynamic> json = jsonDecode(jsonString);
+        currentQuiz.value = QuizGameModel.fromJson(json);
+        print("Quiz chargé depuis le stockage : ${currentQuiz.value?.title}");
+      } catch (e) {
+        print("Erreur parsing du quiz stocké: $e");
+      }
+    } else {
+      print("Aucun quiz trouvé dans le stockage");
+    }
+  }
 
   void setGameMode(int mode) {
     gameMode.value = mode;
@@ -68,7 +87,6 @@ class GameController extends GetxController {
     try {
       final response = await _api.getQuizForGame(quizId);
       currentQuiz.value = QuizGameModel.fromJson(response['data']['game']);
-      // Appel TTS sécurisé
       if (Get.isRegistered<TtsService>()) {
         await _tts.speak('Quiz chargé avec succès. Bonne chance !');
       }
@@ -107,9 +125,16 @@ class GameController extends GetxController {
     }
   }
 
-
   Future<void> playBuzzerSound() async {
     await _audioPlayer.play(AssetSource('sounds/buzzer.mp3'));
   }
-}
 
+  void endRound(int roundNumber) {
+    final activePlayers = players.where((p) => p.isActive).toList();
+    if (activePlayers.length <= 2) return;
+    activePlayers.sort((a, b) => a.score.compareTo(b.score));
+    final eliminated = activePlayers.first;
+    eliminated.isActive = false;
+    print('Joueur ${eliminated.name} éliminé après le round $roundNumber');
+  }
+}

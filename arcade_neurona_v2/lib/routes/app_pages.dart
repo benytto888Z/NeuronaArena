@@ -1,3 +1,5 @@
+import 'package:arcade_neurona_v2/modules/game/views/round2_hot_screen.dart';
+import 'package:arcade_neurona_v2/test_screen.dart';
 import 'package:get/get.dart';
 import '../core/bindings/backoffice_binding.dart';
 import '../core/bindings/game_binding.dart';
@@ -20,6 +22,9 @@ import '../modules/game/views/esp32_connection_screen.dart';
 import '../modules/game/views/game_home_screen.dart';
 import '../modules/game/views/player_setup_screen.dart';
 import '../modules/game/views/quiz_code_screen.dart';
+import '../modules/game/views/round1_selection_screen.dart';
+import '../modules/game/views/round3_bet_screen.dart';
+import '../modules/game/views/round4_finale_screen.dart';
 
 part 'app_routes.dart';
 
@@ -167,6 +172,41 @@ class AppPages {
     GetPage(
       name: AppRoutes.GAME_ESP32_CONNECTION,
       page: () => Esp32ConnectionScreen(),
+      binding: GameBinding(),
+      transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.GAME_ROUND1,
+      page: () => const Round1SelectionScreen(),
+      binding: GameBinding(),
+      transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.GAME_ROUND2,
+      page: () => const Round2HotScreen(),
+      binding: GameBinding(),
+      transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.GAME_ROUND3,
+      page: () => const Round3BetScreen(),
+      binding: GameBinding(),
+      transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.GAME_ROUND4,
+      page: () => const Round4FinaleScreen(),
+      binding: GameBinding(),
+      transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.TEST,
+      page: () => TestWebSocketScreen(),
       binding: GameBinding(),
       transition: Transition.rightToLeft,
     ),

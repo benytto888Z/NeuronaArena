@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wifi_iot/wifi_iot.dart';
-import '../../../routes/app_pages.dart';
-import '../controllers/game_controller.dart';
+import '../../../core/constants/esp32_config.dart';
+import '../../../core/constants/quiz_themes.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../routes/app_pages.dart';
+import '../controllers/theme_controller.dart';
+import '../controllers/websocket_controller.dart';
+import 'widgets/round_theme_widgets.dart';
 
 class Esp32ConnectionScreen extends StatefulWidget {
   const Esp32ConnectionScreen({super.key});
@@ -14,79 +17,50 @@ class Esp32ConnectionScreen extends StatefulWidget {
 }
 
 class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
+  final TextEditingController ipController = TextEditingController(text: Esp32Config.ip);
   final RxBool isConnecting = false.obs;
-  final RxString statusMessage = ''.obs;
-  final RxBool isWifiConnected = false.obs;
+  final RxBool hasCachedQuiz = false.obs;
 
   @override
   void initState() {
     super.initState();
-    _startAutoConnection();
+    _checkCachedQuiz();
   }
 
-  Future<void> _startAutoConnection() async {
-    isConnecting.value = true;
-    statusMessage.value = 'connecting_to_wifi'.tr;
-
-    // Vérifier la présence du JSON stocké
+  Future<void> _checkCachedQuiz() async {
     final prefs = await SharedPreferences.getInstance();
-    final hasQuiz = prefs.containsKey('cached_quiz_json');
-    if (!hasQuiz) {
-      statusMessage.value = 'no_quiz_found'.tr;
-      isConnecting.value = false;
-      return;
+    hasCachedQuiz.value = prefs.containsKey('cached_quiz_json');
+  }
+
+  Future<void> _connect() async {
+    if (isConnecting.value) return;
+    isConnecting.value = true;
+    final wsController = Get.find<WebSocketController>();
+     wsController.connect();
+
+    // Petite attente pour que l'état se mette à jour
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (wsController.isConnected.value) {
+      Get.snackbar('success'.tr, 'connected_to_esp32'.tr, snackPosition: SnackPosition.BOTTOM);
+    } else {
+      Get.snackbar('error'.tr, 'connection_failed'.tr, snackPosition: SnackPosition.BOTTOM);
     }
-
-    // Demander la connexion au réseau ESP32
-    try {
-      // Tenter de se connecter
-      await WiFiForIoTPlugin.connect(
-        "amz_neurona",
-        password: "12345678",
-        security: NetworkSecurity.WPA,
-      );
-
-      // Attendre que la connexion soit effective
-      await Future.delayed(const Duration(seconds: 2));
-
-      // Vérifier si on est bien connecté au bon réseau
-      final currentSsid = await WiFiForIoTPlugin.getSSID();
-      if (currentSsid == "amz_neurona") {
-        isWifiConnected.value = true;
-        statusMessage.value = 'wifi_connected'.tr;
-
-        // Attendre 3 secondes puis naviguer
-        await Future.delayed(const Duration(seconds: 3));
-        if (mounted) {
-          Get.offNamed(AppRoutes.GAME_ROUND1);
-        }
-      } else {
-        statusMessage.value = 'connection_failed'.tr;
-        isConnecting.value = false;
-      }
-    } catch (e) {
-      print('Erreur connexion: $e');
-      statusMessage.value = 'connection_failed'.tr;
-      isConnecting.value = false;
-    }
+    isConnecting.value = false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final gameController = Get.find<GameController>();
+    final themeCtrl = Get.find<ThemeController>();
     final r = Responsive(context);
-    final bool isNeonTheme = gameController.selectedTheme.value == 'neon';
+    final config = themeCtrl.config;
+    final wsController = Get.find<WebSocketController>();
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: isNeonTheme
-              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0F172A), Color(0xFF1E1B4B)])
-              : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFF6B35), Color(0xFFF7931E)]),
-        ),
-        child: SafeArea(
+      backgroundColor: Colors.transparent,
+      body: AnimatedBackground(
+        config: config,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
           child: Column(
             children: [
               _buildHeader(r),
@@ -101,10 +75,22 @@ class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
                         SizedBox(height: r.spaceMD),
                         Text('connect_to_hardware'.tr, style: TextStyle(fontSize: r.fontMD, color: Colors.white70)),
                         SizedBox(height: r.spaceLG),
-                        _buildInfoRow(r, 'ssid_label'.tr, 'amz_neurona'),
-                        _buildInfoRow(r, 'ip_label'.tr, '192.168.4.1'),
+                        _buildInfoRow(r, 'ssid_label'.tr, Esp32Config.wifiSSID),
+                        _buildInfoRow(r, 'ip_label'.tr, ipController.text),
+                        _buildInfoRow(r, 'port_label'.tr, Esp32Config.wsPort.toString()),
                         SizedBox(height: r.spaceMD),
                         Obx(() => _buildStatus(r)),
+                        SizedBox(height: r.spaceMD),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Obx(() => _buildConnectButton(r, config, wsController)),
+                            SizedBox(width: r.spaceMD),
+                            Obx(() => _buildNextButton(r, config, wsController)),
+                          ],
+                        ),
+
+
                       ],
                     ),
                   ),
@@ -117,44 +103,78 @@ class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
     );
   }
 
-  Widget _buildHeader(Responsive r) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
-    child: Row(
-      children: [
-        IconButton(icon: Icon(Icons.arrow_back, size: r.iconMD, color: Colors.white), onPressed: () => Get.back()),
-        const Spacer(),
-        Text('NEURONA ARENA', style: TextStyle(fontSize: r.fontSize(22), fontWeight: FontWeight.bold, color: Colors.white)),
-        const Spacer(),
-        SizedBox(width: r.iconMD),
-      ],
-    ),
-  );
+  Widget _buildHeader(Responsive r) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: r.paddingMD, vertical: r.paddingSM),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back, size: r.iconMD, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+          const Spacer(),
+          Text(
+            'NEURONA ARENA',
+            style: TextStyle(fontSize: r.fontSize(22), fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const Spacer(),
+          SizedBox(width: r.iconMD),
+        ],
+      ),
+    );
+  }
 
-  Widget _buildInfoRow(Responsive r, String label, String value) => Padding(
-    padding: EdgeInsets.symmetric(vertical: r.paddingXS),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text('$label: ', style: TextStyle(color: Colors.white70, fontSize: r.fontSM)),
-        Text(value, style: TextStyle(color: Colors.white, fontSize: r.fontSM, fontWeight: FontWeight.bold)),
-      ],
-    ),
-  );
+  Widget _buildInfoRow(Responsive r, String label, String value) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: r.paddingXS),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text('$label: ', style: TextStyle(color: Colors.white70, fontSize: r.fontSM)),
+          Text(value, style: TextStyle(color: Colors.white, fontSize: r.fontSM, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
 
   Widget _buildStatus(Responsive r) {
+    final wsController = Get.find<WebSocketController>();
     if (isConnecting.value) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
           SizedBox(width: r.spaceSM),
-          Text(statusMessage.value, style: TextStyle(color: Colors.white70, fontSize: r.fontSM)),
+          Text('connecting'.tr, style: TextStyle(color: Colors.white70, fontSize: r.fontSM)),
         ],
       );
-    } else if (isWifiConnected.value) {
-      return Text(statusMessage.value, style: TextStyle(color: Colors.green, fontSize: r.fontSM));
+    } else if (wsController.isConnected.value) {
+      return Text('connected'.tr, style: TextStyle(color: Colors.green, fontSize: r.fontSM));
     } else {
-      return Text(statusMessage.value, style: TextStyle(color: Colors.red, fontSize: r.fontSM));
+      return Text('disconnected'.tr, style: TextStyle(color: Colors.red, fontSize: r.fontSM));
     }
+  }
+
+  Widget _buildConnectButton(Responsive r, ThemeConfig config, WebSocketController wsController) {
+    return ElevatedButton(
+      onPressed: (isConnecting.value || wsController.isConnected.value) ? null : _connect,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: config.accentColor,
+        foregroundColor: Colors.white,
+      ),
+      child: Text('connect'.tr),
+    );
+  }
+
+  Widget _buildNextButton(Responsive r, ThemeConfig config, WebSocketController wsController) {
+    final bool canProceed = wsController.isConnected.value && hasCachedQuiz.value;
+    return ElevatedButton(
+      onPressed: canProceed ? () => Get.offNamed(AppRoutes.GAME_ROUND1) : null,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: config.accentColor,
+        foregroundColor: Colors.white,
+      ),
+      child: Text('next'.tr),
+    );
   }
 }

@@ -190,6 +190,14 @@ class AppStyles {
     height: defaultHeight,
   );
 
+  static TextStyle style24RegularYellow = TextStyle(
+    fontSize: Dimens.twelveH*2,
+    fontWeight: FontWeight.w400,
+    fontFamily: defaultFontFamily,
+    color: ColorValues.btnBgColorYellow,
+    height: defaultHeight,
+  );
+
   static TextStyle style14BoldPower = TextStyle(
     fontSize: Dimens.fourTeenH,
     fontWeight: FontWeight.w700,
@@ -228,11 +236,56 @@ class AppStyles {
     height: defaultHeight,
   );
 
+  static TextStyle style24NormalWhitily = TextStyle(
+    fontSize: 24.r,
+    fontWeight: FontWeight.w400,
+    fontFamily: defaultFontFamily,
+    // color: ColorValues.txtFieldTxtColor,
+    color: ColorValues.grayColor,
+    shadows: [
+      Shadow(color: Color(0xff000029), offset: Offset(0, 3), blurRadius: 6)
+    ],
+    height: defaultHeight,
+  );
+
   static TextStyle style12NormalWhitily = TextStyle(
     fontSize: Dimens.twelve,
     fontWeight: FontWeight.w400,
     fontFamily: defaultFontFamily,
     color: Color(0xffB1B1B1),
+    shadows: [
+      Shadow(color: Color(0xff000029), offset: Offset(0, 3), blurRadius: 6)
+    ],
+    height: defaultHeight,
+  );
+
+  static TextStyle style12NormalGreyLy = TextStyle(
+    fontSize: Dimens.twelveH*1.3,
+    fontWeight: FontWeight.w900,
+    fontFamily: defaultFontFamily,
+    color: Color(0xff000000),
+    shadows: [
+      Shadow(color: Color(0xff000029), offset: Offset(0, 3), blurRadius: 6)
+    ],
+    height: defaultHeight,
+  );
+
+  static TextStyle style14NormalGreyLy = TextStyle(
+    fontSize: Dimens.fourTeenH,
+    fontWeight: FontWeight.w900,
+    fontFamily: defaultFontFamily,
+    color: Color(0xff000000),
+    shadows: [
+      Shadow(color: Color(0xff000029), offset: Offset(0, 3), blurRadius: 6)
+    ],
+    height: defaultHeight,
+  );
+
+  static TextStyle style14PNormalGreyLy = TextStyle(
+    fontSize: Dimens.fourTeenH,
+    fontWeight: FontWeight.w900,
+    fontFamily: defaultFontFamily,
+    color: Color(0xff000000),
     shadows: [
       Shadow(color: Color(0xff000029), offset: Offset(0, 3), blurRadius: 6)
     ],

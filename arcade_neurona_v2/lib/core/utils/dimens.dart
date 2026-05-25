@@ -70,6 +70,7 @@ abstract class Dimens {
   static double twentyEightH = 28.h;
   static double twentyNineH = 29.h;
   static double thirtyH = 30.h;
+  static double thirtyFiveH = 35.h;
   static double bootomSheetLGH = 710.h;
 
   /// widths
@@ -103,6 +104,7 @@ abstract class Dimens {
   static double twentyEightW = 28.w;
   static double twentyNineW = 29.w;
   static double thirtyW = 30.w;
+
   static double SpaceicoBottomnavBar = 54.5.w;
 
   // -----measure for sp and radius only
