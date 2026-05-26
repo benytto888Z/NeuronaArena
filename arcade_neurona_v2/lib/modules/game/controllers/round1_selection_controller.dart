@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:get/get.dart';
@@ -16,8 +17,10 @@ class Round1SelectionController extends GetxController {
   final currentQuestionIndex = 0.obs;
   int totalQuestions = 0;
 
-  final timeLeftTenths = 300.obs;
-  int _initialTenths = 300;
+  // Timer pour la réponse (10 secondes = 100 dixièmes)
+  final int _responseTimerTenths = 100;
+  final timeLeftTenths = 100.obs; // réutilisé pour l'affichage
+  Timer? _responseTimer;
 
   final isQuestionActive = false.obs;
   final currentQuestionText = ''.obs;
@@ -36,8 +39,6 @@ class Round1SelectionController extends GetxController {
   bool _announcementDone = false;
   bool _waitingForNextChallenge = false;
 
-  Timer? _timer;
-
   int _pendingBonus = 0;
   int _pendingPlayer = -1;
   final RxString selectedAnswerLetter = ''.obs;
@@ -45,16 +46,7 @@ class Round1SelectionController extends GetxController {
 
   bool _revealStarted = false;
   bool _answersRevealed = false;
-  bool _rebondUsed = false; // ✅ s'assure qu'un seul rebond par question
-
-  int _getInitialTenths() {
-    switch (_gameController.gameMode.value) {
-      case 4: return 600;
-      case 3: return 600;
-      case 2: return 600;
-      default: return 500;
-    }
-  }
+  bool _rebondUsed = false;
 
   @override
   void onInit() {
@@ -153,7 +145,7 @@ class Round1SelectionController extends GetxController {
       _endRound();
       return;
     }
-    // Nettoyage avant nouvelle question
+    // Nettoyage
     _gameController.clearPendingPlayer();
     selectedAnswerLetter.value = '';
     selectedAnswerIsCorrect.value = false;
@@ -164,11 +156,10 @@ class Round1SelectionController extends GetxController {
     _rebondUsed = false;
     isWaitingForBuzz.value = false;
     currentBuzzerPlayer.value = null;
+    _stopResponseTimer();
 
     final q = questions[currentQuestionIndex.value];
     currentQuestionText.value = q['text'];
-    _initialTenths = _getInitialTenths();
-    timeLeftTenths.value = _initialTenths;
     isRebondPhase.value = false;
     isQuestionActive.value = true;
     showBonus.value = true;
@@ -176,24 +167,20 @@ class Round1SelectionController extends GetxController {
 
     for (int i = 0; i < 4; i++) answerVisible[i] = false;
 
-    _startTimer();
-
     _wsController.sendCommand('reset_buzzer');
     await Future.delayed(const Duration(milliseconds: 50));
 
     await _tts.speakAndWait(currentQuestionText.value);
 
-    // Phase de révélation des réponses
     await _revealAnswersSequentially();
     _answersRevealed = true;
 
-    // Si un joueur a buzzé pendant la révélation, on lui donne la main
     if (_pendingPlayer != -1) {
       await _tts.speakAndWait("Joueur ${_pendingPlayer + 1}, à toi de jouer !");
       currentBuzzerPlayer.value = _pendingPlayer;
       _pendingPlayer = -1;
+      _startResponseTimer(); // timer de 10 secondes pour répondre
     } else {
-      // Aucun buzzer pendant la révélation : on attend un buzzer
       isWaitingForBuzz.value = true;
     }
   }
@@ -204,39 +191,79 @@ class Round1SelectionController extends GetxController {
     final q = questions[currentQuestionIndex.value];
     final List answers = q['answers'];
 
+    // 🔑 Dès qu'on commence à lire les réponses, le bonus passe de 5 à 3
+    bonusValue.value = 3;
+    showBonus.value = true;
+
     for (int i = 0; i < 4; i++) {
       if (_answersRevealed) break;
       final answerData = answers[i];
       final letter = answerData['letter'];
       final text = answerData['text'];
-      if (i == 2) showBonus.value = false;
+
+      // 🔑 Quand la 3e réponse (C) s'affiche, plus de bonus
+      if (i == 2) {
+        showBonus.value = false;
+        bonusValue.value = 0;
+      }
+
       await _tts.speakAndWait("Réponse $letter : $text");
-      answerVisible[i] = true;
+      answerVisible[i] = true;                 // <-- AnswerButton apparaît
       await Future.delayed(const Duration(milliseconds: 300));
     }
     isRevealingAnswers.value = false;
   }
 
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+  void _startResponseTimer() {
+    _stopResponseTimer();
+    timeLeftTenths.value = _responseTimerTenths;
+    _responseTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       if (timeLeftTenths.value <= 0) {
         timer.cancel();
-        _onTimeout();
+        _onResponseTimeout();
       } else {
         timeLeftTenths.value--;
       }
     });
   }
 
-  void _onTimeout() {
+  void _stopResponseTimer() {
+    _responseTimer?.cancel();
+    _responseTimer = null;
+  }
+
+  void _onResponseTimeout() {
     if (!isQuestionActive.value) return;
-    isQuestionActive.value = false;
+    final int playerId = (currentBuzzerPlayer.value ?? -1) + 1;
+    if (playerId > 0) {
+      _tts.speakAndWait("Joueur $playerId n'a pas répondu à temps !");
+      // Pénalité : -1 point (sans bonus car pas de réponse)
+      _gameController.updatePlayerScore(playerId, -1);
+      scores[playerId - 1] -= 1;
+    }
+    // Si c'était le premier joueur (phase normale) et que rebond pas encore utilisé
+    if (!_rebondUsed && currentBuzzerPlayer.value != null) {
+      _rebondUsed = true;
+      isRebondPhase.value = true;
+      _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
+      _wsController.sendCommand('enable_buzzers');
+      currentBuzzerPlayer.value = null;
+      isWaitingForBuzz.value = true;
+      _pendingBonus = 0;
+      // Le timer sera relancé quand un autre joueur buzze
+      return;
+    }
+    // Sinon, fin de la question
     _waitForNextChallenge();
+  }
+
+  void _onTimeout() {
+    // Ne pas utiliser – gardé pour compatibilité mais plus utilisé
   }
 
   Future<void> _waitForNextChallenge() async {
     _waitingForNextChallenge = true;
+    _stopResponseTimer();
     _wsController.sendCommand('disable_all_buzzers');
     await _tts.speakAndWait("Appuyer sur n'importe quel bouton pour le défi suivant.");
     _wsController.sendCommand('wait_next_question');
@@ -248,18 +275,30 @@ class Round1SelectionController extends GetxController {
     if (!isQuestionActive.value) return;
     if (_waitingForNextChallenge) return;
 
-    // Cas 1 : on attend un buzzer après la fin des réponses (aucun buzz avant)
+    // Cas 1 : phase d'attente après révélation (aucun buzzer avant)
     if (isWaitingForBuzz.value && currentBuzzerPlayer.value == null) {
       currentBuzzerPlayer.value = playerId - 1;
       isWaitingForBuzz.value = false;
       _pendingBonus = 0;
       _gameController.setPendingPlayer(playerId, 0);
       _tts.speakAndWait("Joueur $playerId a buzzé");
+      _startResponseTimer();
       return;
     }
 
-    // Cas 2 : pendant la lecture (question ou réponses) – phase de bonus
-    if (currentBuzzerPlayer.value != null) return;
+    // Cas 2 : phase de rebond (en attente d'un autre joueur)
+    if (isRebondPhase.value && isWaitingForBuzz.value && currentBuzzerPlayer.value == null) {
+      currentBuzzerPlayer.value = playerId - 1;
+      isWaitingForBuzz.value = false;
+      _pendingBonus = 0;
+      _gameController.setPendingPlayer(playerId, 0);
+      _tts.speakAndWait("Joueur $playerId a buzzé");
+      _startResponseTimer();
+      return;
+    }
+
+    // Cas 3 : pendant la lecture (bonus)
+    if (currentBuzzerPlayer.value != null) return; // déjà un joueur en attente
 
     int bonus = 0;
     if (!_revealStarted) {
@@ -267,7 +306,6 @@ class Round1SelectionController extends GetxController {
     } else if (_revealStarted && !_answersRevealed && showBonus.value) {
       bonus = 3;
     }
-    // bonus = 0 si après la 3e réponse ou après fin de révélation
 
     _pendingPlayer = playerId - 1;
     _pendingBonus = bonus;
@@ -280,9 +318,11 @@ class Round1SelectionController extends GetxController {
     }
   }
 
-  void onAnswerReceived(int playerId, String choice) {
+  /*void onAnswerReceived(int playerId, String choice) {
     if (currentBuzzerPlayer.value != playerId - 1) return;
     if (!isQuestionActive.value) return;
+
+    _stopResponseTimer();
 
     final q = questions[currentQuestionIndex.value];
     final correctLetter = _getCorrectAnswerLetter(q);
@@ -291,8 +331,11 @@ class Round1SelectionController extends GetxController {
 
     int points = 0;
     if (isCorrect) {
+
       points = 2 + _pendingBonus;
       _tts.speakAndWait("Bonne réponse ! +$points points");
+      _gameController.players.refresh();   // 🔑 redondant mais garantit le repaint
+      scores.refresh();
     } else {
       if (_pendingBonus == 5) points = -3;
       else if (_pendingBonus == 3) points = -2;
@@ -304,27 +347,78 @@ class Round1SelectionController extends GetxController {
     scores[playerId - 1] += points;
     selectedAnswerLetter.value = choice;
     selectedAnswerIsCorrect.value = isCorrect;
+    _gameController.players.refresh();   // 🔑 redondant mais garantit le repaint
+    scores.refresh();                   // 🔑 si tu utilises scores ailleurs
+
 
     _gameController.clearPendingPlayer();
     currentBuzzerPlayer.value = null;
-    int currentPendingPlayer = _pendingPlayer;
     _pendingPlayer = -1;
 
-    // Rebond : si mauvaise réponse avec bonus et rebond pas encore utilisé
+    // Rebond unique si mauvaise réponse avec bonus
     if (!isCorrect && hadBonus && !_rebondUsed) {
       _rebondUsed = true;
       isRebondPhase.value = true;
       _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
-      // Réactiver les buzzers pour les autres joueurs
       _wsController.sendCommand('enable_buzzers');
-      // Attendre un nouveau buzzer (mais plus de bonus)
       isWaitingForBuzz.value = true;
       _pendingBonus = 0;
       return;
     }
 
-    // Sinon (bonne réponse, ou mauvaise sans bonus, ou rebond déjà utilisé)
+    // Sinon, fin de la question
     _waitForNextChallenge();
+  }*/
+  Future<void> onAnswerReceived(int playerId, String choice) async {   // ✅ async
+    if (currentBuzzerPlayer.value != playerId - 1) return;
+    if (!isQuestionActive.value) return;
+
+    _stopResponseTimer();
+
+    final q = questions[currentQuestionIndex.value];
+    final correctLetter = _getCorrectAnswerLetter(q);
+    final isCorrect = (choice == correctLetter);
+    final hadBonus = _pendingBonus > 0;
+
+    int points = 0;
+    if (isCorrect) {
+      points = 2 + _pendingBonus;
+    } else {
+      if (_pendingBonus == 5) points = -3;
+      else if (_pendingBonus == 3) points = -2;
+      else points = -1;
+    }
+
+    // 🔑 Mettre à jour le score AVANT le TTS pour que l'UI suive immédiatement
+    _gameController.updatePlayerScore(playerId, points);
+    scores[playerId - 1] += points;
+    selectedAnswerLetter.value = choice;
+    selectedAnswerIsCorrect.value = isCorrect;
+
+    // 🔑 await pour laisser la phrase se terminer avant la suite
+    if (isCorrect) {
+      await _tts.speakAndWait("Bonne réponse ! Plus $points points");
+    } else {
+      await _tts.speakAndWait("Mauvaise réponse ! $points points");
+    }
+
+    _gameController.clearPendingPlayer();
+    currentBuzzerPlayer.value = null;
+    _pendingPlayer = -1;
+
+    // Rebond unique si mauvaise réponse avec bonus
+    if (!isCorrect && hadBonus && !_rebondUsed) {
+      _rebondUsed = true;
+      isRebondPhase.value = true;
+      await _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
+      _wsController.sendCommand('enable_buzzers');
+      isWaitingForBuzz.value = true;
+      _pendingBonus = 0;
+      return;
+    }
+
+    // Sinon, fin de la question
+    await _waitForNextChallenge();   // ✅ await aussi
   }
 
   String _getCorrectAnswerLetter(dynamic question) {
@@ -336,7 +430,7 @@ class Round1SelectionController extends GetxController {
   }
 
   void _nextQuestion() {
-    _timer?.cancel();
+    _stopResponseTimer();
     isQuestionActive.value = false;
     currentQuestionIndex.value++;
     if (currentQuestionIndex.value < totalQuestions) {
@@ -353,7 +447,7 @@ class Round1SelectionController extends GetxController {
 
   @override
   void onClose() {
-    _timer?.cancel();
+    _stopResponseTimer();
     _tts.stop();
     super.onClose();
   }

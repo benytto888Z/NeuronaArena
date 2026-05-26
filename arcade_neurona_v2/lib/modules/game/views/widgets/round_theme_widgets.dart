@@ -305,7 +305,7 @@ class ScoreBoard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(width: r.spaceXL * 4),
-          ...players.map((p) => _PlayerScoreTile(player: p, config: config)),
+          ...players.map((p) => _playerScoreTile(player: p, config: config)),
           //SizedBox(width: r.spaceXL),
           const Spacer(),
 
@@ -319,92 +319,67 @@ class ScoreBoard extends StatelessWidget {
   }
 }
 
-class _PlayerScoreTile extends StatelessWidget {
+class _playerScoreTile extends StatelessWidget {
   final PlayerModel player;
   final ThemeConfig config;
 
-  const _PlayerScoreTile({required this.player, required this.config});
+  const _playerScoreTile({required this.player, required this.config});
 
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
     final gameCtrl = Get.find<GameController>();
-    final isPending = gameCtrl.isPlayerPending(player.id);
-    final pendingBonus = gameCtrl.pendingBonus.value;
 
-    return Row(
-      children: [
-        Padding(
-          padding: EdgeInsets.only(right: r.spaceSM),
-          child: Stack(
-            children: [
-              Container(
-                width: Dimens.thirteenH * 12,
-                decoration: BoxDecoration(
-                  color: isPending
-                      ? Colors.white.withValues(alpha: 0.2)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(r.radiusMD),
-                  boxShadow: isPending
-                      ? [
-                          BoxShadow(
-                            color: config.accentColor,
-                            blurRadius: 10,
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : [],
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: r.paddingSM,
-                    vertical: r.paddingXS,
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        player.name.toUpperCase(),
-                        style: TextStyle(
-                          color: isPending ? Colors.black87 : Colors.white60,
+    // 🔑 Tout est dans Obx → réagit à players.refresh()
+    //                    → réagit à pendingPlayerId / pendingBonus
+    return Obx(() {
+      // Récupère la version "fraîche" du joueur dans la RxList
+      final p = gameCtrl.players.firstWhere(
+            (e) => e.id == player.id,
+        orElse: () => player,
+      );
 
-                          fontSize: r.fontSize(18),
-                          fontWeight: FontWeight.bold,
-                          fontFamily: "Orbitron",
-                          shadows: [
-                            Shadow(
-                              color: Color(0xff000029),
-                              offset: Offset(0, 3),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
+      final isPending     = gameCtrl.isPlayerPending(p.id);
+      final pendingBonus  = gameCtrl.pendingBonus.value;
+
+      return Row(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(right: r.spaceSM),
+            child: Stack(
+              children: [
+                Container(
+                  width: Dimens.thirteenH * 12,
+                  decoration: BoxDecoration(
+                    color: isPending
+                        ? Colors.white.withValues(alpha: 0.2)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(r.radiusMD),
+                    boxShadow: isPending
+                        ? [
+                      BoxShadow(
+                        color: config.accentColor,
+                        blurRadius: 10,
+                        spreadRadius: 2,
                       ),
-
-                      SizedBox(height: r.spaceSM),
-                      Container(
-                        width: Dimens.tenH * 10,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: r.paddingSM,
-                          vertical: r.paddingXS,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: config.accentColor,
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          '${formatScore(player.score)}',
-                          textAlign: TextAlign.center,
+                    ]
+                        : [],
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: r.paddingSM,
+                      vertical: r.paddingXS,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          p.name.toUpperCase(),
                           style: TextStyle(
-                            color: Colors.white60,
-                            fontSize: r.fontSize(24),
+                            color: isPending ? Colors.black87 : Colors.white60,
+                            fontSize: r.fontSize(18),
                             fontWeight: FontWeight.bold,
                             fontFamily: "Orbitron",
-
-                            shadows: [
+                            shadows: const [
                               Shadow(
                                 color: Color(0xff000029),
                                 offset: Offset(0, 3),
@@ -413,42 +388,73 @@ class _PlayerScoreTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (isPending && pendingBonus > 0)
-                Positioned(
-                  top: Dimens.twentyFiveH,
-
-                  child: Container(
-                    width: Dimens.thirtyFiveH,
-
-                    padding: EdgeInsets.all(r.paddingXS),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: Colors.amber, blurRadius: 8),
+                        SizedBox(height: r.spaceSM),
+                        Container(
+                          width: Dimens.tenH * 10,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: r.paddingSM,
+                            vertical: r.paddingXS,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: config.accentColor,
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            // 🔑 score lu depuis p (récupéré dans la RxList)
+                            '${formatScore(p.score)}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white60,
+                              fontSize: r.fontSize(24),
+                              fontWeight: FontWeight.bold,
+                              fontFamily: "Orbitron",
+                              shadows: const [
+                                Shadow(
+                                  color: Color(0xff000029),
+                                  offset: Offset(0, 3),
+                                  blurRadius: 6,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    child: Text(
-                      '+$pendingBonus',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: r.fontXS * 1.7,
-                        fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (isPending && pendingBonus > 0)
+                  Positioned(
+                    top: Dimens.twentyFiveH,
+                    child: Container(
+                      width: Dimens.thirtyFiveH,
+                      padding: EdgeInsets.all(r.paddingXS),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: Colors.amber, blurRadius: 8),
+                        ],
+                      ),
+                      child: Text(
+                        '+$pendingBonus',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: r.fontXS * 1.7,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        //SizedBox(width: r.spaceXS/4,),
-      ],
-    );
+        ],
+      );
+    });
   }
 }
 

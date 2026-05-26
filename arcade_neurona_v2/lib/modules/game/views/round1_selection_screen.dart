@@ -76,7 +76,8 @@ class Round1SelectionScreen extends StatelessWidget {
                       SizedBox(height: r.spaceMD * 5),
                       SizedBox(
                         child: BonusWidget(
-                          active: roundCtrl.showBonus.value &&
+                          active:
+                              roundCtrl.showBonus.value &&
                               roundCtrl.isQuestionActive.value,
                           bonusPoints: roundCtrl.bonusValue.value,
                           config: config,
@@ -91,12 +92,13 @@ class Round1SelectionScreen extends StatelessWidget {
                   const Spacer(),
                   Stack(
                     children: [
-                      ScoreBoard(
-                        players: gameCtrl.players,
-                        currentRound: 1,
-                        roundName: 'LA SÉLECTION',
-                        config: config,
-                      ),
+                     ScoreBoard(
+                          players: gameCtrl.players,
+                          currentRound: 1,
+                          roundName: 'LA SÉLECTION',
+                          config: config,
+                        ),
+
                       TimerWidget(
                         tenths: roundCtrl.timeLeftTenths.value,
                         config: config,
@@ -114,11 +116,11 @@ class Round1SelectionScreen extends StatelessWidget {
   }
 
   Widget buildAnimatedAnswersGrid(
-      Responsive r,
-      Round1SelectionController roundCtrl,
-      void Function(String) sendAnswer,
-      ThemeConfig config,
-      ) {
+    Responsive r,
+    Round1SelectionController roundCtrl,
+    void Function(String) sendAnswer,
+    ThemeConfig config,
+  ) {
     final q = roundCtrl.questions[roundCtrl.currentQuestionIndex.value];
     final answers = q['answers'] as List;
 
@@ -205,25 +207,30 @@ class Round1SelectionScreen extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 500),
         transitionBuilder: (Widget child, Animation<double> animation) {
-          final slideAnimation = Tween<Offset>(
-            begin: Offset(slideDirection.x, slideDirection.y),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
+          final slideAnimation =
+              Tween<Offset>(
+                begin: Offset(slideDirection.x, slideDirection.y),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              );
           return FadeTransition(
             opacity: animation,
             child: SlideTransition(position: slideAnimation, child: child),
           );
         },
         child: isVisible
-            ? Obx(() => AnswerButton(
-          key: ValueKey('answer_$index'),
-          letter: letter,
-          text: text,
-          onTap: onTap,
-          config: config,
-          isSelected: roundCtrl.selectedAnswerLetter.value == letter,
-          isSelectedCorrect: roundCtrl.selectedAnswerIsCorrect.value,
-        ))
+            ? Obx(
+                () => AnswerButton(
+                  key: ValueKey('answer_$index'),
+                  letter: letter,
+                  text: text,
+                  onTap: onTap,
+                  config: config,
+                  isSelected: roundCtrl.selectedAnswerLetter.value == letter,
+                  isSelectedCorrect: roundCtrl.selectedAnswerIsCorrect.value,
+                ),
+              )
             : const SizedBox.shrink(key: ValueKey('hidden')),
       ),
     );
