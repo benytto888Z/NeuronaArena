@@ -13,7 +13,6 @@ import '../modules/backoffice/views/register_screen.dart';
 import '../modules/backoffice/views/dashboard_screen.dart';
 import '../modules/backoffice/views/quiz_list_screen.dart';
 import '../modules/backoffice/views/quiz_form_screen.dart';
-//import '../modules/backoffice/views/categories_screen.dart';
 import '../modules/backoffice/views/neurobot_generate_screen.dart';
 import '../modules/backoffice/views/shares_screen.dart';
 import '../modules/backoffice/views/settings_screen.dart';
@@ -25,6 +24,8 @@ import '../modules/game/views/quiz_code_screen.dart';
 import '../modules/game/views/round1_selection_screen.dart';
 import '../modules/game/views/round3_bet_screen.dart';
 import '../modules/game/views/round4_finale_screen.dart';
+import '../modules/game/views/round_transition_screen.dart';
+import '../modules/game/views/victory_screen.dart';
 
 part 'app_routes.dart';
 
@@ -202,6 +203,19 @@ class AppPages {
       page: () => const Round4FinaleScreen(),
       binding: GameBinding(),
       transition: Transition.rightToLeft,
+    ),
+
+    GetPage(
+      name: AppRoutes.GAME_ROUND_TRANSITION,
+      page: () => const RoundTransitionScreen(),
+      binding: GameBinding(),
+      transition: Transition.fadeIn,
+    ),
+    GetPage(
+      name: AppRoutes.GAME_VICTORY,
+      page: () => const VictoryScreen(),
+      binding: GameBinding(),
+      transition: Transition.fadeIn,
     ),
 
     GetPage(

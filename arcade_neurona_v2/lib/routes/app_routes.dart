@@ -73,7 +73,7 @@ abstract class AppRoutes {
   static const GAME_ROUND4 = '/game/round4';
   static const GAME_VICTORY = '/game/victory';
   static const GAME_TOP5 = '/game/top5';
-
+  static const GAME_ROUND_TRANSITION = '/game/round-transition';
 
   // Bridge
   static const BRIDGE_TO_BACKOFFICE = '/bridge/to-backoffice';
@@ -90,5 +90,7 @@ abstract class AppRoutes {
 
   static const BACKOFFICE_USERS = '/backoffice/users';
   static const BACKOFFICE_CATEGORY_MANAGEMENT = '/backoffice/categories';
+
+
 
 }

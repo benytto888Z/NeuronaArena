@@ -21,11 +21,5 @@ class Esp32Config {
   static const int maxReconnectAttempts = 100;
   static const int pingInterval         = 5;    // seconds
 
-  /*// Game Settings (from ESP32 code)
-  static const int matchDurationMs  = 300000;  // 5 minutes
-  static const int maxStrikes       = 3;
-  static const int strikeDebounceMs = 350;
-  static const int maxStartDeltaMs  = 1500;
-  static const int maxHighScores    = 5;
-  static const int rebootDelay      = 10;      // seconds*/
+
 }

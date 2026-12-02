@@ -1,11 +1,12 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'package:get/get.dart';
+import '../../../routes/app_pages.dart';
 import '../../../shared/services/websocket_service.dart';
 import '../../../shared/services/tts_service.dart';
-import '../controllers/game_controller.dart';
-import '../controllers/websocket_controller.dart';
+import '../models/round_result.dart';
+import 'game_controller.dart';
+import 'websocket_controller.dart';
 
 class Round1SelectionController extends GetxController {
   final GameController _gameController = Get.find();
@@ -19,7 +20,7 @@ class Round1SelectionController extends GetxController {
 
   // Timer pour la réponse (10 secondes = 100 dixièmes)
   final int _responseTimerTenths = 100;
-  final timeLeftTenths = 100.obs; // réutilisé pour l'affichage
+  final timeLeftTenths = 100.obs;
   Timer? _responseTimer;
 
   final isQuestionActive = false.obs;
@@ -48,6 +49,14 @@ class Round1SelectionController extends GetxController {
   bool _answersRevealed = false;
   bool _rebondUsed = false;
 
+  // 🔑 Helper : récupère le nom du joueur (index 0-based dans _gameController.players)
+  String _playerName(int index) {
+    if (index < 0 || index >= _gameController.players.length) {
+      return "Joueur ${index + 1}";
+    }
+    return _gameController.players[index].name;
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -67,13 +76,13 @@ class Round1SelectionController extends GetxController {
           onAnswerReceived(data['player'], data['choice']);
         } else if (type == 'game_start') {
           if (isWaitingForStart.value) {
-            await _tts.speakAndWait("C’est parti !");
-            _startGame();
+            await _tts.speakAndWait("C'est parti !");
+            startGame();
           }
         } else if (type == 'next_question') {
           if (_waitingForNextChallenge) {
             _waitingForNextChallenge = false;
-            _nextQuestion();
+            nextQuestion();
           }
         }
       } catch (e) {
@@ -109,15 +118,15 @@ class Round1SelectionController extends GetxController {
         ? names.first
         : '${names.sublist(0, names.length - 1).join(', ')} et ${names.last}';
 
-    await _tts.speakAndWait("Ils sont venus pour gagner ...:");
+    await _tts.speakAndWait("Ils sont venus pour gagner :");
     await Future.delayed(const Duration(milliseconds: 500));
     await _tts.speakAndWait("$namesText.");
     await Future.delayed(const Duration(milliseconds: 500));
     await _tts.speakAndWait("Bienvenue dans neurona arena.");
     await Future.delayed(const Duration(milliseconds: 800));
-    await _tts.speakAndWait("Qui est le plus cultivé et le plus rapide .!");
+    await _tts.speakAndWait("Qui est le plus cultivé et le plus rapide !");
     await Future.delayed(const Duration(milliseconds: 500));
-    await _tts.speakAndWait("Appuyer un buzzer pour débuter la partie.");
+    await _tts.speakAndWait("Appuyez sur un buzzer pour débuter la partie.");
 
     if (!_wsController.isConnected.value) {
       int attempts = 0;
@@ -133,16 +142,18 @@ class Round1SelectionController extends GetxController {
     _announcementDone = true;
   }
 
-  void _startGame() {
+  void startGame() {
     if (!isWaitingForStart.value) return;
     isWaitingForStart.value = false;
+
+    _gameController.initPlayerSlots(); // 🔑 mapping buzzer ↔ joueur logique
     _wsController.sendCommand('players:${_gameController.players.length}');
     _loadNextQuestion();
   }
 
   Future<void> _loadNextQuestion() async {
     if (currentQuestionIndex.value >= totalQuestions) {
-      _endRound();
+      endRound();
       return;
     }
     // Nettoyage
@@ -156,7 +167,7 @@ class Round1SelectionController extends GetxController {
     _rebondUsed = false;
     isWaitingForBuzz.value = false;
     currentBuzzerPlayer.value = null;
-    _stopResponseTimer();
+    stopResponseTimer();
 
     final q = questions[currentQuestionIndex.value];
     currentQuestionText.value = q['text'];
@@ -167,31 +178,35 @@ class Round1SelectionController extends GetxController {
 
     for (int i = 0; i < 4; i++) answerVisible[i] = false;
 
+    _wsController.sendCommand('mode:classic');
+    await Future.delayed(const Duration(milliseconds: 30));
     _wsController.sendCommand('reset_buzzer');
     await Future.delayed(const Duration(milliseconds: 50));
 
     await _tts.speakAndWait(currentQuestionText.value);
 
-    await _revealAnswersSequentially();
+    await revealAnswersSequentially();
     _answersRevealed = true;
 
     if (_pendingPlayer != -1) {
-      await _tts.speakAndWait("Joueur ${_pendingPlayer + 1}, à toi de jouer !");
+      // 🔑 Utilise le vrai nom du joueur
+      final name = _playerName(_pendingPlayer);
+      await _tts.speakAndWait("$name, à toi de jouer !");
       currentBuzzerPlayer.value = _pendingPlayer;
       _pendingPlayer = -1;
-      _startResponseTimer(); // timer de 10 secondes pour répondre
+      startResponseTimer();
     } else {
       isWaitingForBuzz.value = true;
     }
   }
 
-  Future<void> _revealAnswersSequentially() async {
+  Future<void> revealAnswersSequentially() async {
     isRevealingAnswers.value = true;
     _revealStarted = true;
     final q = questions[currentQuestionIndex.value];
     final List answers = q['answers'];
 
-    // 🔑 Dès qu'on commence à lire les réponses, le bonus passe de 5 à 3
+    // Dès qu'on commence à lire les réponses, le bonus passe de 5 à 3
     bonusValue.value = 3;
     showBonus.value = true;
 
@@ -201,71 +216,65 @@ class Round1SelectionController extends GetxController {
       final letter = answerData['letter'];
       final text = answerData['text'];
 
-      // 🔑 Quand la 3e réponse (C) s'affiche, plus de bonus
+      // À la 3e réponse (C), plus de bonus
       if (i == 2) {
         showBonus.value = false;
         bonusValue.value = 0;
       }
 
       await _tts.speakAndWait("Réponse $letter : $text");
-      answerVisible[i] = true;                 // <-- AnswerButton apparaît
+      answerVisible[i] = true;
       await Future.delayed(const Duration(milliseconds: 300));
     }
     isRevealingAnswers.value = false;
   }
 
-  void _startResponseTimer() {
-    _stopResponseTimer();
+  void startResponseTimer() {
+    stopResponseTimer();
     timeLeftTenths.value = _responseTimerTenths;
     _responseTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       if (timeLeftTenths.value <= 0) {
         timer.cancel();
-        _onResponseTimeout();
+        onResponseTimeout();
       } else {
         timeLeftTenths.value--;
       }
     });
   }
 
-  void _stopResponseTimer() {
+  void stopResponseTimer() {
     _responseTimer?.cancel();
     _responseTimer = null;
   }
 
-  void _onResponseTimeout() {
+  Future<void> onResponseTimeout() async {
     if (!isQuestionActive.value) return;
-    final int playerId = (currentBuzzerPlayer.value ?? -1) + 1;
-    if (playerId > 0) {
-      _tts.speakAndWait("Joueur $playerId n'a pas répondu à temps !");
-      // Pénalité : -1 point (sans bonus car pas de réponse)
-      _gameController.updatePlayerScore(playerId, -1);
-      scores[playerId - 1] -= 1;
+    final int playerIdx = currentBuzzerPlayer.value ?? -1;
+    if (playerIdx >= 0) {
+      final name = _playerName(playerIdx);
+      _gameController.updatePlayerScore(playerIdx + 1, -1);
+      scores[playerIdx] -= 1;
+      await _tts.speakAndWait("$name n'a pas répondu à temps !");
     }
-    // Si c'était le premier joueur (phase normale) et que rebond pas encore utilisé
+    // Rebond (si pas encore utilisé)
     if (!_rebondUsed && currentBuzzerPlayer.value != null) {
       _rebondUsed = true;
       isRebondPhase.value = true;
-      _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
+      await _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
       _wsController.sendCommand('enable_buzzers');
       currentBuzzerPlayer.value = null;
       isWaitingForBuzz.value = true;
       _pendingBonus = 0;
-      // Le timer sera relancé quand un autre joueur buzze
       return;
     }
-    // Sinon, fin de la question
-    _waitForNextChallenge();
+    await waitForNextChallenge();
   }
 
-  void _onTimeout() {
-    // Ne pas utiliser – gardé pour compatibilité mais plus utilisé
-  }
-
-  Future<void> _waitForNextChallenge() async {
+  Future<void> waitForNextChallenge() async {
     _waitingForNextChallenge = true;
-    _stopResponseTimer();
+    stopResponseTimer();
     _wsController.sendCommand('disable_all_buzzers');
-    await _tts.speakAndWait("Appuyer sur n'importe quel bouton pour le défi suivant.");
+    await _tts.speakAndWait("Appuyez sur n'importe quel bouton pour le défi suivant.");
     _wsController.sendCommand('wait_next_question');
   }
 
@@ -275,30 +284,33 @@ class Round1SelectionController extends GetxController {
     if (!isQuestionActive.value) return;
     if (_waitingForNextChallenge) return;
 
-    // Cas 1 : phase d'attente après révélation (aucun buzzer avant)
+    final int idx = playerId - 1;
+    final String name = _playerName(idx);
+
+    // Cas 1 : phase d'attente après révélation
     if (isWaitingForBuzz.value && currentBuzzerPlayer.value == null) {
-      currentBuzzerPlayer.value = playerId - 1;
+      currentBuzzerPlayer.value = idx;
       isWaitingForBuzz.value = false;
       _pendingBonus = 0;
       _gameController.setPendingPlayer(playerId, 0);
-      _tts.speakAndWait("Joueur $playerId a buzzé");
-      _startResponseTimer();
+      _tts.speakAndWait("$name a buzzé");
+      startResponseTimer();
       return;
     }
 
-    // Cas 2 : phase de rebond (en attente d'un autre joueur)
+    // Cas 2 : phase de rebond
     if (isRebondPhase.value && isWaitingForBuzz.value && currentBuzzerPlayer.value == null) {
-      currentBuzzerPlayer.value = playerId - 1;
+      currentBuzzerPlayer.value = idx;
       isWaitingForBuzz.value = false;
       _pendingBonus = 0;
       _gameController.setPendingPlayer(playerId, 0);
-      _tts.speakAndWait("Joueur $playerId a buzzé");
-      _startResponseTimer();
+      _tts.speakAndWait("$name a buzzé");
+      startResponseTimer();
       return;
     }
 
     // Cas 3 : pendant la lecture (bonus)
-    if (currentBuzzerPlayer.value != null) return; // déjà un joueur en attente
+    if (currentBuzzerPlayer.value != null) return;
 
     int bonus = 0;
     if (!_revealStarted) {
@@ -307,78 +319,29 @@ class Round1SelectionController extends GetxController {
       bonus = 3;
     }
 
-    _pendingPlayer = playerId - 1;
+    _pendingPlayer = idx;
     _pendingBonus = bonus;
     _gameController.setPendingPlayer(playerId, bonus);
 
     if (bonus > 0) {
-      _tts.speak("Joueur $playerId a buzzé avec bonus +$bonus !");
+      _tts.speakInterrupt("$name a buzzé avec bonus plus $bonus !");
     } else {
-      _tts.speak("Joueur $playerId a buzzé");
+      _tts.speakInterrupt("$name a buzzé");
     }
   }
 
-  /*void onAnswerReceived(int playerId, String choice) {
+  Future<void> onAnswerReceived(int playerId, String choice) async {
     if (currentBuzzerPlayer.value != playerId - 1) return;
     if (!isQuestionActive.value) return;
 
-    _stopResponseTimer();
+    stopResponseTimer();
 
     final q = questions[currentQuestionIndex.value];
     final correctLetter = _getCorrectAnswerLetter(q);
     final isCorrect = (choice == correctLetter);
     final hadBonus = _pendingBonus > 0;
-
-    int points = 0;
-    if (isCorrect) {
-
-      points = 2 + _pendingBonus;
-      _tts.speakAndWait("Bonne réponse ! +$points points");
-      _gameController.players.refresh();   // 🔑 redondant mais garantit le repaint
-      scores.refresh();
-    } else {
-      if (_pendingBonus == 5) points = -3;
-      else if (_pendingBonus == 3) points = -2;
-      else points = -1;
-      _tts.speakAndWait("Mauvaise réponse ! $points points");
-    }
-
-    _gameController.updatePlayerScore(playerId, points);
-    scores[playerId - 1] += points;
-    selectedAnswerLetter.value = choice;
-    selectedAnswerIsCorrect.value = isCorrect;
-    _gameController.players.refresh();   // 🔑 redondant mais garantit le repaint
-    scores.refresh();                   // 🔑 si tu utilises scores ailleurs
-
-
-    _gameController.clearPendingPlayer();
-    currentBuzzerPlayer.value = null;
-    _pendingPlayer = -1;
-
-    // Rebond unique si mauvaise réponse avec bonus
-    if (!isCorrect && hadBonus && !_rebondUsed) {
-      _rebondUsed = true;
-      isRebondPhase.value = true;
-      _tts.speakAndWait("Les autres joueurs peuvent maintenant répondre");
-      _wsController.sendCommand('enable_buzzers');
-      isWaitingForBuzz.value = true;
-      _pendingBonus = 0;
-      return;
-    }
-
-    // Sinon, fin de la question
-    _waitForNextChallenge();
-  }*/
-  Future<void> onAnswerReceived(int playerId, String choice) async {   // ✅ async
-    if (currentBuzzerPlayer.value != playerId - 1) return;
-    if (!isQuestionActive.value) return;
-
-    _stopResponseTimer();
-
-    final q = questions[currentQuestionIndex.value];
-    final correctLetter = _getCorrectAnswerLetter(q);
-    final isCorrect = (choice == correctLetter);
-    final hadBonus = _pendingBonus > 0;
+    final int idx = playerId - 1;
+    final String name = _playerName(idx);
 
     int points = 0;
     if (isCorrect) {
@@ -389,17 +352,16 @@ class Round1SelectionController extends GetxController {
       else points = -1;
     }
 
-    // 🔑 Mettre à jour le score AVANT le TTS pour que l'UI suive immédiatement
+    // Mettre à jour le score AVANT le TTS pour que l'UI suive immédiatement
     _gameController.updatePlayerScore(playerId, points);
-    scores[playerId - 1] += points;
+    scores[idx] += points;
     selectedAnswerLetter.value = choice;
     selectedAnswerIsCorrect.value = isCorrect;
 
-    // 🔑 await pour laisser la phrase se terminer avant la suite
     if (isCorrect) {
-      await _tts.speakAndWait("Bonne réponse ! Plus $points points");
+      await _tts.speakAndWait("Bonne réponse $name ! Plus $points points");
     } else {
-      await _tts.speakAndWait("Mauvaise réponse ! $points points");
+      await _tts.speakAndWait("Mauvaise réponse $name ! $points points");
     }
 
     _gameController.clearPendingPlayer();
@@ -417,8 +379,7 @@ class Round1SelectionController extends GetxController {
       return;
     }
 
-    // Sinon, fin de la question
-    await _waitForNextChallenge();   // ✅ await aussi
+    await waitForNextChallenge();
   }
 
   String _getCorrectAnswerLetter(dynamic question) {
@@ -429,25 +390,56 @@ class Round1SelectionController extends GetxController {
     return 'A';
   }
 
-  void _nextQuestion() {
-    _stopResponseTimer();
+  void nextQuestion() {
+    stopResponseTimer();
     isQuestionActive.value = false;
     currentQuestionIndex.value++;
     if (currentQuestionIndex.value < totalQuestions) {
       _loadNextQuestion();
     } else {
-      _endRound();
+      endRound();
     }
   }
 
-  void _endRound() {
-    _gameController.endRound(1);
-    Get.offNamed('/game/round2');
+  Future<void> endRound() async {
+    stopResponseTimer();
+    await Future.delayed(const Duration(milliseconds: 800));
+    _wsController.sendCommand('disable_all_buzzers');
+
+    final result = _gameController.processEndOfRound(1);
+
+    if (result.eliminated != null) {
+      _wsController.sendCommand('players:${result.newPlayerCount}');
+    }
+
+    switch (result.outcome) {
+      case RoundOutcome.soloDefeat:
+        await _tts.speakAndWait(result.announcement);
+        Get.offNamed(AppRoutes.GAME_VICTORY, arguments: {
+          'won': false,
+          'reason': 'solo_threshold_failed',
+          'roundFailed': 1,
+        });
+        break;
+
+      case RoundOutcome.continueGame:
+        Get.offNamed(AppRoutes.GAME_ROUND_TRANSITION, arguments: {
+          'fromRound': 1,
+          'toRound': 2,
+          'announcement': result.announcement,
+          'eliminatedName': result.eliminated?.name,
+          'nextRoute': AppRoutes.GAME_ROUND2,
+        });
+        break;
+
+      default:
+        Get.offNamed(AppRoutes.GAME_ROUND2);
+    }
   }
 
   @override
   void onClose() {
-    _stopResponseTimer();
+    stopResponseTimer();
     _tts.stop();
     super.onClose();
   }

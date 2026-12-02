@@ -5,6 +5,7 @@ import '../../../core/constants/esp32_config.dart';
 import '../../../core/constants/quiz_themes.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../routes/app_pages.dart';
+import '../controllers/game_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../controllers/websocket_controller.dart';
 import 'widgets/round_theme_widgets.dart';
@@ -20,6 +21,8 @@ class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
   final TextEditingController ipController = TextEditingController(text: Esp32Config.ip);
   final RxBool isConnecting = false.obs;
   final RxBool hasCachedQuiz = false.obs;
+  // ⚠️ MODE DEBUG : à mettre à false en production
+  static const bool _devSkipToRound2 = true;
 
   @override
   void initState() {
@@ -166,7 +169,7 @@ class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
     );
   }
 
-  Widget _buildNextButton(Responsive r, ThemeConfig config, WebSocketController wsController) {
+ /* Widget _buildNextButton(Responsive r, ThemeConfig config, WebSocketController wsController) {
     final bool canProceed = wsController.isConnected.value && hasCachedQuiz.value;
     return ElevatedButton(
       onPressed: canProceed ? () => Get.offNamed(AppRoutes.GAME_ROUND1) : null,
@@ -176,5 +179,96 @@ class _Esp32ConnectionScreenState extends State<Esp32ConnectionScreen> {
       ),
       child: Text('next'.tr),
     );
+  }*/
+
+  Widget _buildNextButton(Responsive r, ThemeConfig config, WebSocketController wsController) {
+    final bool canProceed = wsController.isConnected.value && hasCachedQuiz.value;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ElevatedButton(
+          onPressed: canProceed ? () => Get.offNamed(AppRoutes.GAME_ROUND1) : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: config.accentColor,
+            foregroundColor: Colors.white,
+          ),
+          child: Text('next'.tr),
+        ),
+
+        // 🧪 Bouton de simulation (visible uniquement en mode debug)
+        if (_devSkipToRound2 && hasCachedQuiz.value) ...[
+          SizedBox(width: r.spaceMD),
+          ElevatedButton.icon(
+            onPressed: () => _simulateDirectToRound2(),
+            icon: const Icon(Icons.fast_forward, size: 18),
+            label: const Text('SIM → R2'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.deepPurple,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ],
+    );
   }
+
+  /// 🧪 SIMULATION : passe directement à la transition R1→R2
+  /// avec 3 joueurs fictifs (Eric, Thomas, Judith)
+  Future<void> _simulateDirectToRound2() async {
+    final gameCtrl = Get.find<GameController>();
+
+    // Configurer 3 joueurs fictifs
+    gameCtrl.setGameMode(3);
+    gameCtrl.resetPlayers();
+    gameCtrl.addPlayer('Eric');
+    gameCtrl.addPlayer('Thomas');
+    gameCtrl.addPlayer('Judith');
+
+    // Donner des scores R1 fictifs pour avoir un classement réaliste
+    gameCtrl.updatePlayerScore(1, 8);   // Eric : 8 pts
+    gameCtrl.updatePlayerScore(2, 12);  // Thomas : 12 pts
+    gameCtrl.updatePlayerScore(3, 5);   // Judith : 5 pts (dernier → éliminé)
+
+    // Initialiser le mapping joueur↔buzzer
+    gameCtrl.initPlayerSlots();
+
+    // Configurer l'ESP32 (4 joueurs initiaux → simulera l'élimination)
+    final wsController = Get.find<WebSocketController>();
+    if (wsController.isConnected.value) {
+
+      // 🔑 Forcer le démarrage du jeu côté ESP32 (sans buzzer physique)
+      wsController.sendCommand('force_start');
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      wsController.sendCommand('players:3');
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+
+    // Simuler la fin du Round 1 avec élimination
+    final result = gameCtrl.processEndOfRound(1);
+
+    // Resync ESP32 si élimination
+    if (result.eliminated != null && wsController.isConnected.value) {
+      wsController.sendCommand('players:${result.newPlayerCount}');
+    }
+
+    // Aller à l'écran de transition (qui mènera ensuite vers R2)
+    Get.offNamed(AppRoutes.GAME_ROUND_TRANSITION, arguments: {
+      'fromRound': 1,
+      'toRound': 2,
+      'announcement': result.announcement,
+      'eliminatedName': result.eliminated?.name,
+      'nextRoute': AppRoutes.GAME_ROUND2,
+    });
+
+    Get.snackbar(
+      '🧪 SIMULATION',
+      'Skip vers Round 2 avec Eric, Thomas, Judith',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.deepPurple.withOpacity(0.8),
+      colorText: Colors.white,
+    );
+  }
+
 }
